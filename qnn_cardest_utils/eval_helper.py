@@ -2,60 +2,96 @@ import json
 import math
 import os.path
 from typing import Tuple
-
 import numpy as np
 import torch
 from matplotlib import pyplot as plt
-from torch import Tensor, nn
+from torch import nn
 from torch.nn import Module, MSELoss
 from torch.utils.data import DataLoader, Subset
+from qnn_cardest_data.SqlDataset import SqlDataset
+from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
 
-from quantum_cardest.data.datasets.CaliHousingSqlFilterDataset import CaliHousingSqlFilterDataset
-from quantum_cardest.data.datasets.SqlDataset import SqlDataset
-from quantum_machine_learning.QiskitModel import QiskitModel
-from quantum_machine_learning.metrics_helper import calc_q_error_per_sample
+
+def get_cardinality_from_prediction(prediction_or_label: np.array, dataset: StatsQueryEncDataset) -> np.array:
+    # inverse normalisation
+    inverted_norm = prediction_or_label * dataset.max_value
+    # inverse log10 operation
+    inverted_log = 10 ** inverted_norm
+    return inverted_log
+
+
+def get_q_errors(
+        model: nn.Module,
+        dataset: StatsQueryEncDataset
+):
+    dataloader_whole_dataset = DataLoader(dataset, batch_size=len(dataset), shuffle=False)
+
+    idx: torch.Tensor = torch.randn((2, 1))
+    y_pred: torch.Tensor = torch.randn((1, 1))
+    labels: torch.Tensor = torch.randn((3, 1))
+    for data in dataloader_whole_dataset:
+        _, y_pred, labels = forward_and_return_data(data, model)
+        break
+
+    pred_cardinalities = get_cardinality_from_prediction(y_pred.detach().numpy(), dataset)
+    real_cardinalities = get_cardinality_from_prediction(labels.detach().numpy(), dataset)
+
+    q_errors_per_sample = calc_q_error_per_sample(real_cardinalities, pred_cardinalities)
+    return [
+        np.percentile(q_errors_per_sample, 50),
+        np.percentile(q_errors_per_sample, 90),
+        np.percentile(q_errors_per_sample, 99)
+    ]
+
+
+def calc_q_error_per_sample(real_card: np.ndarray, pred_card: np.ndarray) -> np.ndarray:
+    batch_size = real_card.shape[0]
+    shape = (batch_size, 1)
+    real_card_reshaped = real_card.reshape(shape)
+    pred_card_reshaped = pred_card.reshape(shape)
+
+    intermediate_result = np.concatenate([
+        real_card_reshaped / pred_card_reshaped,
+        pred_card_reshaped / real_card_reshaped
+    ], axis=1)
+
+    return np.max(intermediate_result, axis=1)
 
 
 def plot_cards_diagram_new(
-        _realcard: np.ndarray,
-        _pred_card: np.ndarray,
-        _caption: str,
-        _ax
+        real_card: np.ndarray,
+        pred_card: np.ndarray,
+        caption: str,
+        ax
 ):
-    sorted_indicies = _realcard.argsort()
-    _realcard = _realcard[sorted_indicies]
-    _pred_card = _pred_card[sorted_indicies]
+    sorted_indicies = real_card.argsort()
+    real_card = real_card[sorted_indicies]
+    pred_card = pred_card[sorted_indicies]
 
-    _ax.set_title(_caption)
-    _ax.set_xlabel("# SQL")
-    _ax.set_ylabel("Cardinality")
+    ax.set_title(caption)
+    ax.set_xlabel("# SQL")
+    ax.set_ylabel("Cardinality")
 
-    _ax.plot(_pred_card, marker='o', label='pred card', linestyle='None')
-    _ax.plot(_realcard, marker='s', label='real card', linestyle='None', markersize=3)
-    return _ax
-
-
-def get_random_init_params(nof_params: int) -> np.ndarray:
-    lower_bound = -(1.0 / math.sqrt(nof_params))
-    upper_bound = +(1.0 / math.sqrt(nof_params))
-    init_param = np.random.rand(nof_params)
-    init_param = init_param * (upper_bound - lower_bound)
-    return init_param + lower_bound
-
-
-def get_numpy_params_from_path(path_filename: str):
-    with open(path_filename, 'rb') as f:
-        params: np.ndarray = np.load(f)
-    return params
+    ax.plot(pred_card, marker='o', label='pred card', linestyle='None')
+    ax.plot(real_card, marker='s', label='real card', linestyle='None', markersize=3)
+    return ax
 
 
 def plot_cards_pytorch_model(
-    model: nn.Module,
-    dataset: SqlDataset,
-    folder_name: str,
-    ax_train,
-    ax_val
-) -> Tuple[float, float, np.ndarray, np.ndarray]:
+        model: nn.Module,
+        dataset: SqlDataset,
+        folder_name: str,
+        ax_train,
+        ax_val
+) -> Tuple[float, float]:
+    train_dataset, val_dataset = get_train_val_dataset(dataset, folder_name)
+    return plot_cardinalities_model(model, train_dataset, val_dataset, ax_train, ax_val)
+
+
+def get_train_val_dataset(
+        dataset: SqlDataset,
+        folder_name: str,
+):
     path_json_file: str = os.path.join(folder_name, "train_val_idx.json")
     f = open(path_json_file, "r")
     data = json.loads(f.read())
@@ -63,143 +99,77 @@ def plot_cards_pytorch_model(
     val_idx = data['val_idx']
     train_dataset = torch.utils.data.Subset(dataset, train_idx)
     val_dataset = torch.utils.data.Subset(dataset, val_idx)
-    return plot_cardinalities_model(model, train_dataset, val_dataset, None, ax_train, ax_val)
+    return train_dataset, val_dataset
 
 
 def plot_cards_train(
-    model: nn.Module,
-    dataset: SqlDataset,
-    folder_name: str
+        model: nn.Module,
+        dataset: SqlDataset,
+        folder_name: str
 ):
-    path_json_file: str = os.path.join(folder_name, "train_val_idx.json")
-    f = open(path_json_file, "r")
-    data = json.loads(f.read())
-    train_idx = data['train_idx']
-    val_idx = data['val_idx']
+    train_dataset, val_dataset = get_train_val_dataset(dataset, folder_name)
     fig, axs = plt.subplots(1, 1, figsize=(12, 4))
-    train_dataset = torch.utils.data.Subset(dataset, train_idx)
-    val_dataset = torch.utils.data.Subset(dataset, val_idx)
-    plot_cardinalities_model(model, train_dataset, val_dataset, None, axs, None)
+    plot_cardinalities_model(model, train_dataset, val_dataset, axs, None)
+
 
 def plot_cards_val(
-    model: nn.Module,
-    dataset: SqlDataset,
-    folder_name: str
+        model: nn.Module,
+        dataset: SqlDataset,
+        folder_name: str
 ):
-    path_json_file: str = os.path.join(folder_name, "train_val_idx.json")
-    f = open(path_json_file, "r")
-    data = json.loads(f.read())
-    train_idx = data['train_idx']
-    val_idx = data['val_idx']
+    train_dataset, val_dataset = get_train_val_dataset(dataset, folder_name)
     fig, axs = plt.subplots(1, 1, figsize=(12, 4))
-    train_dataset = torch.utils.data.Subset(dataset, train_idx)
-    val_dataset = torch.utils.data.Subset(dataset, val_idx)
-    plot_cardinalities_model(model, train_dataset, val_dataset, None, None, axs)
+    plot_cardinalities_model(model, train_dataset, val_dataset, None, axs)
 
 
-def plot_cardinalities_sql_path(
-        model: QiskitModel,
-        dataset: SqlDataset,
-        folder_name: str,
-        np_filename: str,
-        ax_train,
-        ax_val
-):
-    path_json_file: str = os.path.join(folder_name, "train_val_idx.json")
-    f = open(path_json_file, "r")
-    data = json.loads(f.read())
-    train_idx = data['train_idx']
-    val_idx = data['val_idx']
-    train_dataset = torch.utils.data.Subset(dataset, train_idx)
-    val_dataset = torch.utils.data.Subset(dataset, val_idx)
-    params = get_numpy_params_from_path(os.path.join(folder_name, np_filename))
-    plot_cardinalities_model(model, train_dataset, val_dataset, params, ax_train, ax_val)
+def forward_and_return_data(data_samples, model: Module):
+    _, _joins, _predicates, __labels = data_samples
+    _joins = _joins.type(torch.FloatTensor)
+    _predicates = _predicates.type(torch.FloatTensor)
+    __labels = __labels.type(torch.FloatTensor)
+    __outputs = model(_joins, _predicates)
+    loss_fn = MSELoss(reduction='mean')
+    __labels = __labels.reshape((__labels.size()[0], 1))
+    loss = loss_fn(__outputs, __labels)
+    loss_item = loss.item()
+    return loss_item, __outputs, __labels
 
 
-def plot_cardinalities_sql_idx(
-        model: Module | QiskitModel,
-        dataset: SqlDataset,
-        train_idx: list[int],
-        val_idx: list[int],
-        params: np.ndarray,
-        ax_train,
-        ax_val
-):
-    train_dataset = torch.utils.data.Subset(dataset, train_idx)
-    val_dataset = torch.utils.data.Subset(dataset, val_idx)
-    plot_cardinalities_model(
-        model,
-        train_dataset,
-        val_dataset,
-        params,
-        ax_train,
-        ax_val
+def plot_from_data(data_samples, model: Module, caption, ax) -> float:
+    loss_item, outputs, labels = forward_and_return_data(data_samples, model)
+    outputs = outputs.detach().numpy()
+    labels = labels.detach().numpy()
+    necessary_shape = (outputs.shape[0],)
+    labels = labels.reshape(necessary_shape)
+    outputs = outputs.reshape(necessary_shape)
+    plot_cards_diagram_new(
+        labels,
+        outputs,
+        "{} Dataset / Cardinalities".format(caption),
+        ax
     )
+    return loss_item
 
 
 def plot_cardinalities_model(
-    _model: Module | QiskitModel,
-    _train_dataset: SqlDataset | Subset,
-    _test_dataset: SqlDataset | Subset,
-    params: np.ndarray | None,
-    ax_train,
-    ax_val
-) -> Tuple[float, float, np.ndarray, np.ndarray]:
-    train_dataloader = DataLoader(_train_dataset, batch_size=len(_train_dataset))
-    test_dataloader = DataLoader(_test_dataset, batch_size=len(_test_dataset))
-
-    def __plot_from_data(__data, __caption, __ax) -> Tuple[float, np.ndarray]:
-        if isinstance(_model, Module):
-            if len(__data) == 4:
-                _, _joins, _predicates, __labels = __data
-                # _tables = _tables.type(torch.FloatTensor)
-                _joins = _joins.type(torch.FloatTensor)
-                _predicates = _predicates.type(torch.FloatTensor)
-                __labels = __labels.type(torch.FloatTensor)
-                __outputs = _model(_joins, _predicates)
-            elif len(__data) == 3:
-                _list_idx, __inputs, __labels = __data
-                __inputs = __inputs.type(torch.FloatTensor)
-                __labels = __labels.type(torch.FloatTensor)
-                __outputs = _model(__inputs)
-            else:
-                raise Exception("test")
-            loss_fn = MSELoss(reduction='mean')
-            __labels = __labels.reshape((__labels.size()[0], 1))
-            loss = loss_fn(__outputs, __labels)
-            q_errors = calc_q_error_per_sample(__labels.detach().numpy(), __outputs.detach().numpy())
-            loss_item = loss.item()
-        else:
-            raise Exception("test")
-            __outputs = _model.forward(_list_idx, __inputs, params)
-
-        if isinstance(__outputs, Tensor):
-            __outputs = __outputs.detach().numpy()
-        __labels = __labels.detach().numpy()
-        necessary_shape = (__outputs.shape[0],)
-
-        __labels = __labels.reshape(necessary_shape)
-        __outputs = __outputs.reshape(necessary_shape)
-
-        plot_cards_diagram_new(
-            __labels,
-            __outputs,
-            "{} Dataset / Cardinalities".format(__caption),
-            __ax
-        )
-        return loss_item, q_errors
+        model: Module,
+        train_dataset: SqlDataset | Subset,
+        test_dataset: SqlDataset | Subset,
+        ax_train,
+        ax_val
+) -> Tuple[float, float]:
+    train_dataloader = DataLoader(train_dataset, batch_size=len(train_dataset))
+    test_dataloader = DataLoader(test_dataset, batch_size=len(test_dataset))
 
     train_mse: float = 0.0
-    train_q_errors: np.ndarray = np.zeros((1, 1))
     if ax_train is not None:
         for data in train_dataloader:
-            train_mse, train_q_errors = __plot_from_data(data, "Train", ax_train)
+            train_mse = plot_from_data(data, model, "Train", ax_train)
             break
 
     val_mse: float = 0.0
-    val_q_errors: np.ndarray = np.zeros((1, 1))
     if ax_val is not None:
         for data in test_dataloader:
-            val_mse, val_q_errors = __plot_from_data(data, "Val", ax_val)
+            val_mse = plot_from_data(data, model, "Val", ax_val)
             break
-    return train_mse, val_mse, train_q_errors, val_q_errors
+    return train_mse, val_mse

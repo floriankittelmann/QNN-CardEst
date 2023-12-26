@@ -76,6 +76,8 @@ class StatsQueryEncDataset(SqlDataset):
         card_np = np.array(cardinalities)
         card_np = np.log10(card_np)
         max_value = np.max(card_np)
+        self.max_value = max_value
+        print("Dataset Normalized by Value: {}".format(max_value))
         card_np = card_np / max_value
         self.__cardinalities = card_np
 
