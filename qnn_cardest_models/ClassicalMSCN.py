@@ -33,7 +33,7 @@ class ClassicalMSCN(nn.Module):
         )
 
     def mean_and_resize(self, x: torch.Tensor):
-        return torch.mean(x, axis=1)
+        return torch.mean(x, axis=1)  # type: ignore
 
     def forward(self, joins: torch.Tensor, predicates: torch.Tensor):
         joins = self.join_set(joins)

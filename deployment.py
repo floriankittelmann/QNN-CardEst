@@ -1,4 +1,4 @@
-from quantum_cardest.utils.MyDeployer import MyDeployer
+from qnn_cardest_utils.MyDeployer import MyDeployer
 
 WARP01 = 1
 WARP03 = 2
@@ -9,21 +9,25 @@ if __name__ == '__main__':
     with_new_installation: bool = False
     repository_name: str = "https://github.com/floriankittelmann/qiskit-q-gan.git"
 
+    hostname: str
+    username: str
+    workspace_path: str
+    conda_env: str | None
     if server == APU:
-        hostname: str = "160.85.252.140"
-        username: str = "ubuntu"
-        workspace_path: str = "/home/ubuntu/qgan_qiskit_prod"
-        conda_env: str | None = None
+        hostname = "160.85.252.140"
+        username = "ubuntu"
+        workspace_path = "/home/ubuntu/qgan_qiskit_prod"
+        conda_env = None
     elif server == WARP03:
-        hostname: str = "warp03.cloudlab.zhaw.ch"
-        username: str = "kitteflo"
-        workspace_path: str = "/home/kitteflo/qgan_qiskit_prod"
-        conda_env: str | None = "qiskit_qgan"
+        hostname = "warp03.cloudlab.zhaw.ch"
+        username = "kitteflo"
+        workspace_path = "/home/kitteflo/qgan_qiskit_prod"
+        conda_env = "qiskit_qgan"
     elif server == WARP01:
-        hostname: str = "warp01.cloudlab.zhaw.ch"
-        username: str = "kitteflo"
-        workspace_path: str = "/home/kitteflo/qgan_qiskit_prod"
-        conda_env: str | None = "qiskit_qgan"
+        hostname = "warp01.cloudlab.zhaw.ch"
+        username = "kitteflo"
+        workspace_path = "/home/kitteflo/qgan_qiskit_prod"
+        conda_env = "qiskit_qgan"
     else:
         raise Exception("server is not valid")
 

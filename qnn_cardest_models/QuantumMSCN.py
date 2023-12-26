@@ -1,8 +1,8 @@
 import torch
-from qiskit import QuantumCircuit
-from qiskit.circuit import Parameter
-from qiskit.circuit.library import TwoLocal
-from qiskit_aer.primitives import Sampler
+from qiskit import QuantumCircuit  # type: ignore
+from qiskit.circuit import Parameter  # type: ignore
+from qiskit.circuit.library import TwoLocal  # type: ignore
+from qiskit_aer.primitives import Sampler  # type: ignore
 from torch import nn
 from .QuantumLayer import QuantumLayer
 
@@ -43,7 +43,7 @@ class QuantumMSCN(nn.Module):
         )
 
     def mean_and_resize(self, x: torch.Tensor):
-        return torch.mean(x, axis=1)
+        return torch.mean(x, axis=1)  # type: ignore
 
     def forward(self, joins: torch.Tensor, predicates: torch.Tensor):
         joins = self.joins_layer(joins)

@@ -21,10 +21,10 @@ def save_dataset_idx_to_file(log_results_filesystem: bool, paths_results_folder:
             os.mkdir(paths_results_folder)
 
         train_idx_list: list[int] = []
-        torch_idx: torch.Tensor
+        torch_train_idx: torch.Tensor
         for data in train_dataloder:
-            torch_idx = data[0]
-            for idx in torch_idx.detach().numpy().tolist():
+            torch_train_idx = data[0]
+            for idx in torch_train_idx.detach().numpy().tolist():
                 train_idx_list.append(idx)
 
         test_idx_list: list[int] = []
@@ -111,10 +111,10 @@ class SupervisedLearningPyTorch:
             dataset,
             (train_length, test_length)
         )
-        self.__float_type = torch.FloatTensor
+        self.__float_type: torch._TensorBase = torch.FloatTensor
         if torch.cuda.is_available():
             dev = "cuda:0"
-            self.__float_type = torch.cuda.FloatTensor
+            self.__float_type = torch.cuda.FloatTensor # type: ignore
             print("Use CUDA for torch")
         else:
             dev = "cpu"

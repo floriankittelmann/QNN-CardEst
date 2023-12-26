@@ -22,18 +22,18 @@ def get_all_conditions_and_joins(query: str) -> Tuple[list[Tuple[str, str, str]]
     where_statement_parsed = parsed_sql.find(sqlglot.exp.Where)
     where_statement = str(where_statement_parsed).replace("WHERE", "").strip()
     condition_split = where_statement.split(" AND ")
-    list_conditions = []
-    list_join_condition = []
+    list_conditions: list[tuple] = []
+    list_join_condition: list[tuple] = []
     for condition in condition_split:
         splitted = condition.split(" ")
         table_attr = splitted[0]
         operator = splitted[1]
         value = ' '.join([splitted[i] for i in range(2, len(splitted))])
-        condition = (table_attr, operator, value)
-        if is_a_join_condition(condition):
-            list_join_condition.append(condition)
+        condition_tuple = (table_attr, operator, value)
+        if is_a_join_condition(condition_tuple):
+            list_join_condition.append(condition_tuple)
         else:
-            list_conditions.append(condition)
+            list_conditions.append(condition_tuple)
     return list_conditions, list_join_condition
 
 

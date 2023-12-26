@@ -11,6 +11,7 @@ Install once in the beginng the stubs for the two packages.
 ```
 stubgen -p qnn_cardest_data -o stubs
 stubgen -p qnn_cardest_models -o stubs
+stubgen -p qnn_cardest_utils -o stubs
 ```
 
 Static code analysis using mypi:

@@ -1,7 +1,7 @@
 import torch
-from qiskit import QuantumCircuit
-from qiskit.circuit import Parameter
-from qiskit.primitives import BaseSampler
+from qiskit import QuantumCircuit  # type: ignore
+from qiskit.circuit import Parameter  # type: ignore
+from qiskit.primitives import BaseSampler  # type: ignore
 from qiskit_machine_learning.neural_networks import SamplerQNN
 from torch import nn
 from .CustomTorchConnector import CustomTorchConnector
@@ -51,10 +51,10 @@ class QuantumLayer(nn.Module):
             input_gradients=calculate_input_grads
         )
 
-        self.qnn_layer: nn.Module = CustomTorchConnector(sampler_qnn)
+        self.qnn_layer: nn.Module = CustomTorchConnector(sampler_qnn)  # type: ignore
 
     def get_circuit(self):
         return self.qc
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.qnn_layer(x)
+        return self.qnn_layer(x)  # type: ignore

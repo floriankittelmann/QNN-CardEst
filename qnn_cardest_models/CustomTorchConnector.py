@@ -109,7 +109,7 @@ class CustomTorchConnector(Module):
                 if neural_network.sparse:
                     _optionals.HAS_SPARSE.require_now("SparseArray")
                     # pylint: disable=import-error
-                    from sparse import SparseArray, COO
+                    from sparse import SparseArray, COO  # type: ignore
 
                     # todo: replace output type from DOK to COO?
                     result = cast(COO, cast(SparseArray, result).asformat("coo"))

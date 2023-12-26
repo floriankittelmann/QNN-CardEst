@@ -53,7 +53,7 @@ class StatsDatasetGenerationQueryEncoding(StatsBaseDatasetGen):
                 self.columns.append(column_caption)
                 pd_column = self.raw_table_data[table_name][column_name].copy()
                 if pd_column.dtypes == "object":
-                    pd_column = pd.to_datetime(pd_column).apply(lambda x: x.value)
+                    pd_column = pd.to_datetime(pd_column).apply(lambda x: x.value)  # type: ignore
                 self.min_max_values[column_caption] = (float(np.min(pd_column).item()), float(np.max(pd_column).item()))
         return {"min_max_values": self.min_max_values}
 
@@ -83,15 +83,17 @@ class StatsDatasetGenerationQueryEncoding(StatsBaseDatasetGen):
             one_hot_column = get_one_hot_from_list(column_caption, self.columns)
             one_hot_operator = get_one_hot_from_list(condition[1], self.OPERATORS)
 
-            value = condition[2]
+            value: str = condition[2]
             if value.startswith("CAST('"):
                 value = value.replace("CAST('", "").replace("' AS TIMESTAMP)", "")
-                value = int(pd.to_datetime(value).value)
+                value_int = int(pd.to_datetime(value).value)  # type: ignore
+            else:
+                value_int = int(value)
 
             min_value = self.min_max_values[column_caption][0]
             max_value = self.min_max_values[column_caption][1]
-            value = float((float(value) - min_value) / (max_value - min_value))
-            list_predicates_enc.append((one_hot_column, one_hot_operator, value))
+            value_float = float((float(value_int) - min_value) / (max_value - min_value))
+            list_predicates_enc.append((one_hot_column, one_hot_operator, value_float))
 
         data_entry = {
             "cardinality": initial_card,

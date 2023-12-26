@@ -74,9 +74,9 @@ class MyDeployer:
 
         it_experiment = 0
         for config_dict in list_experiments:
-            nof_experiments = int(config_dict['nof_experiments'])
-            python_script_name = str(config_dict['script'])
-            arguments = str(config_dict['args'])
+            nof_experiments = int(config_dict['nof_experiments'])  # type: ignore
+            python_script_name = str(config_dict['script'])  # type: ignore
+            arguments = str(config_dict['args'])  # type: ignore
             if arguments != "" and arguments is not None:
                 command_in_tmux = 'cd {}/current && {} -m poetry run python {} {}'.format(
                     self.__workspace_path,
@@ -180,7 +180,7 @@ class MyDeployer:
                     self.__workspace_path,
                     foldername,
                     self.__workspace_path,
-                    self.__next_version,
+                    next_version,
                     foldername
                 ),
                 self.__verbose_mode
@@ -192,7 +192,7 @@ class MyDeployer:
                     self.__workspace_path,
                     shared_file,
                     self.__workspace_path,
-                    self.__next_version,
+                    next_version,
                     shared_file
                 ),
                 self.__verbose_mode

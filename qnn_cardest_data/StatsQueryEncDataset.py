@@ -100,6 +100,7 @@ class StatsQueryEncDataset(SqlDataset):
             operator_vector: list[float]
             predicate_value: float
             column_vector, operator_vector, predicate_value = data_tuple
+            value: float | np.ndarray
             if self.__one_hot_encoded:
                 data_raw: list[float] = []
                 for value in column_vector:
@@ -111,7 +112,7 @@ class StatsQueryEncDataset(SqlDataset):
             else:
                 column_value = get_normed_value_by_bitstring(column_vector)
                 operator_value = get_normed_value_by_bitstring(operator_vector)
-                value = np.array([column_value, operator_value, predicate_value]).reshape((1, 3))
+                value = np.array([column_value, operator_value, predicate_value]).reshape((1, 3))    # type: ignore
             predicates_set_finally[0, i] = value
 
         return predicates_set_finally
