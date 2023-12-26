@@ -4,12 +4,12 @@ from qiskit.circuit import Parameter
 from qiskit.circuit.library import TwoLocal
 from qiskit_aer.primitives import Sampler
 from torch import nn
-from quantum_cardest.torch_models.QuantumLayer import QuantumLayer
+from .QuantumLayer import QuantumLayer
 
 
-class QuantumCardPerceptron(nn.Module):
+class QuantumMSCN(nn.Module):
 
-    def __init__(self, reps_layers: int, reps_qnn: int, _sampler: Sampler | None = None):
+    def __init__(self, reps_layers: int, reps_qnn: int, _sampler: Sampler):
         super().__init__()
 
         input_joins = QuantumCircuit(2)

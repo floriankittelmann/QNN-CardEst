@@ -2,7 +2,7 @@ import torch
 from torch import nn
 
 
-class MSCN(nn.Module):
+class ClassicalMSCN(nn.Module):
     def __init__(self, nof_hidden_layers: int, one_hot_encoded: bool):
         super().__init__()
         if one_hot_encoded:

@@ -1,8 +1,8 @@
 import argparse
 from datetime import datetime
-from quantum_cardest.data.datasets.StatsQueryEncDataset import StatsQueryEncDataset
-from quantum_cardest.torch_models.MSCN import MSCN
-from models.SupervisedLearningTorch import SupervisedLearningTorch
+from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
+from qnn_cardest_models.ClassicalMSCN import ClassicalMSCN
+from qnn_cardest_models.SupervisedLearningPyTorch import SupervisedLearningPyTorch
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Start Training",
@@ -14,7 +14,7 @@ if __name__ == '__main__':
 
     nof_hidden = int(config['hidden_layers'])
     lr_input = int(config['lr'])
-    model, dataset = MSCN(nof_hidden_layers=nof_hidden, one_hot_encoded=False), StatsQueryEncDataset(
+    model, dataset = ClassicalMSCN(nof_hidden_layers=nof_hidden, one_hot_encoded=False), StatsQueryEncDataset(
         one_hot_encoded=False)
 
     caption = "mscn-final-model-classical-hl{}-lr{}".format(nof_hidden, lr_input)
@@ -28,7 +28,7 @@ if __name__ == '__main__':
     log_on_filesystem = True
 
     nof_epochs = 3000
-    train = SupervisedLearningTorch(
+    train = SupervisedLearningPyTorch(
         model=model,
         batch_size=batch_size,
         dataset=dataset,

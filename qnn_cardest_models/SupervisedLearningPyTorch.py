@@ -102,7 +102,7 @@ class SupervisedLearningPyTorch:
 
         self.__model.train()
 
-        for epoch_index in range(self.__nof_epochs):
+        for epoch_index in range(self.__nof_epochs + 1):
             running_loss = 0.
             nof_batches = 0
             progress_bar = tqdm(range(len(self.__train_dataloader)))
@@ -115,7 +115,7 @@ class SupervisedLearningPyTorch:
                     list_idx: torch.Tensor
                     inputs: torch.Tensor
                     labels: torch.Tensor
-                    # Every data instance is an input + label pair
+                    # Every qnn_cardest_data instance is an input + label pair
                     list_idx, inputs, labels = data
 
                     list_idx.to(self.__device)
@@ -140,13 +140,13 @@ class SupervisedLearningPyTorch:
                     # Make predictions for this batch
                     outputs = self.__model(joins, predicates)
                 else:
-                    raise Exception("invalid data length")
+                    raise Exception("invalid qnn_cardest_data length")
 
                 output_size = outputs.size()
                 labels = labels.reshape(output_size)
                 # Compute the loss and its gradients
                 loss = loss_fn(outputs, labels)
-                # Gather data and report
+                # Gather qnn_cardest_data and report
                 running_loss += loss.item()
                 loss.backward()
 
@@ -168,7 +168,7 @@ class SupervisedLearningPyTorch:
                         list_idx: torch.Tensor
                         inputs: torch.Tensor
                         labels: torch.Tensor
-                        # Every data instance is an input + label pair
+                        # Every qnn_cardest_data instance is an input + label pair
                         _, list_idx, inputs, labels = data
 
                         list_idx.to(self.__device)
@@ -193,7 +193,7 @@ class SupervisedLearningPyTorch:
                         # Make predictions for this batch
                         outputs = self.__model(joins, predicates)
                     else:
-                        raise Exception("invalid data length")
+                        raise Exception("invalid qnn_cardest_data length")
                     output_size = outputs.size()
                     labels = labels.reshape(output_size)
                     loss = loss_fn(outputs, labels)

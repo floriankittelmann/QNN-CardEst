@@ -4,9 +4,7 @@ from qiskit.circuit import Parameter
 from qiskit.primitives import BaseSampler
 from qiskit_machine_learning.neural_networks import SamplerQNN
 from torch import nn
-
-from quantum_machine_learning.CustomTorchConnector import CustomTorchConnector
-from quantum_machine_learning.simulator_helper import get_sampler_depending_on_env_config
+from .CustomTorchConnector import CustomTorchConnector
 
 
 class QuantumLayer(nn.Module):
@@ -17,7 +15,7 @@ class QuantumLayer(nn.Module):
         U_theta: QuantumCircuit,
         reps: int,
         calculate_input_grads: bool,
-        sampler: BaseSampler | None = None
+        sampler: BaseSampler
     ):
         super().__init__()
         if reps < 1:
@@ -42,9 +40,6 @@ class QuantumLayer(nn.Module):
 
         qc.measure_all()
         self.qc: QuantumCircuit = qc.copy()
-
-        if sampler is None:
-            sampler = get_sampler_depending_on_env_config()
 
         sampler_qnn: SamplerQNN = SamplerQNN(
             circuit=qc,

@@ -1,10 +1,10 @@
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from quantum_cardest.data.datasets.StatsQueryEncDataset import StatsQueryEncDataset
-from quantum_cardest.torch_models.QuantumCardPerceptron import QuantumCardPerceptron
-from models.SupervisedLearningTorch import SupervisedLearningTorch
-from qiskit_aer.primitives import Sampler
+from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
+from qnn_cardest_models.QuantumMSCN import QuantumMSCN
+from qnn_cardest_models.SupervisedLearningPyTorch import SupervisedLearningPyTorch
+
+from qnn_cardest_models.simulator_helper import get_cpu_sampler
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Start Training",
@@ -25,18 +25,9 @@ if __name__ == '__main__':
     lr_input = lr_input * -1
     lr = 10**lr_input
 
-    sampler = Sampler(
-        backend_options={
-            "method": "statevector",
-            "device": "CPU",
-            "runtime_parameter_bind_enable": True
-        },
-        run_options={
-            'shots': 100
-        }
-    )
+    sampler = get_cpu_sampler()
 
-    model = QuantumCardPerceptron(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler)
+    model = QuantumMSCN(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler)
     dataset = StatsQueryEncDataset(one_hot_encoded=False)
 
     wandb_log: bool = True
@@ -45,7 +36,7 @@ if __name__ == '__main__':
     log_on_filesystem = True
 
     nof_epochs = 500
-    train = SupervisedLearningTorch(
+    train = SupervisedLearningPyTorch(
         model=model,
         batch_size=batch_size,
         dataset=dataset,
