@@ -1,0 +1,11 @@
+{
+  "_comment": "this is a template how env.json should look like. please dont commit env.json!",
+  "db_connection": "postgresql://username:password@localhost:5432/mydatabase",
+  "qiskit_runtime": {
+    "instance": "ibm-q-research-2/zhaw-2/main",
+    "token": "XXXX"
+  },
+  "wandb_token": "XXXX",
+  "wandb_project": "XXXX",
+  "is_local_laptop": true
+}

@@ -1,0 +1,13 @@
+__pycache__
+/venv/
+/.mypy_cache/
+/.idea/
+/stubs/
+/train_results/
+env.json
+/datasets
+/results
+/datasets/
+/results/
+/wandb/
+/sciagraph-result/
