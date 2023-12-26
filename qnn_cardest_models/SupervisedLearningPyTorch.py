@@ -1,3 +1,5 @@
+import csv
+import json
 import os
 import time
 from typing import Tuple
@@ -8,9 +10,83 @@ from torch.nn import MSELoss, Module
 from torch.utils.data import Subset, DataLoader
 from tqdm import tqdm
 from pkg_root_path import get_root_path
-from quantum_cardest.data.datasets.SqlDataset import SqlDataset
-from quantum_cardest.utils.EnvVariablesService import EnvVariablesService
-from models.SupervisedTraining import save_dataset_idx_to_file, write_and_output_results
+from qnn_cardest_data.SqlDataset import SqlDataset
+from qnn_cardest_utils.EnvVariablesService import EnvVariablesService
+
+
+def save_dataset_idx_to_file(log_results_filesystem: bool, paths_results_folder: str, train_dataloder: DataLoader,
+                             test_dataloader: DataLoader):
+    if log_results_filesystem:
+        if not os.path.isdir(paths_results_folder):
+            os.mkdir(paths_results_folder)
+
+        train_idx_list: list[int] = []
+        torch_idx: torch.Tensor
+        for data in train_dataloder:
+            torch_idx = data[0]
+            for idx in torch_idx.detach().numpy().tolist():
+                train_idx_list.append(idx)
+
+        test_idx_list: list[int] = []
+        torch_idx: torch.Tensor
+        for data in test_dataloader:
+            torch_idx = data[0]
+            for idx in torch_idx.detach().numpy().tolist():
+                test_idx_list.append(idx)
+
+        json_object = json.dumps({
+            "train_idx": train_idx_list,
+            "val_idx": test_idx_list
+        }, indent=4)
+
+        results_file = os.path.join(paths_results_folder, "train_val_idx.json")
+        with open(results_file, "w") as outfile:
+            outfile.write(json_object)
+
+
+def write_and_output_results(
+        wandb_log: bool,
+        write_to_filesystem: bool,
+        path_results_folder: str,
+        results_filename: str,
+        current_epoch: int,
+        train_cost: float,
+        val_cost: float | None,
+        train_q_error: float | None,
+        val_q_error: float | None,
+        time_needed: float
+):
+    val_cost_caption: float | str = val_cost if val_cost is not None else "NaN"
+
+    print("Epoch {} -> train-cost: {} - val-cost: {} - Time needed: {}s".format(
+        current_epoch,
+        train_cost,
+        val_cost_caption,
+        time_needed
+    ))
+    log: dict[str, float | None] = {
+        "epoch": current_epoch,
+        "train-loss": train_cost,
+        "val-loss": val_cost,
+        "train-q-error": train_q_error,
+        "val-q-error": val_q_error,
+        "time-needed": time_needed
+    }
+
+    if wandb_log:
+        wandb.log(log)
+
+    if write_to_filesystem:
+        if not os.path.isdir(path_results_folder):
+            os.mkdir(path_results_folder)
+        results_file = os.path.join(path_results_folder, results_filename)
+        if not os.path.exists(results_file):
+            with open(results_file, 'w', encoding='UTF8') as f:
+                writer = csv.writer(f)
+                writer.writerow(log.keys())
+        with open(results_file, 'a+', encoding='UTF8') as f:
+            writer = csv.writer(f)
+            writer.writerow(log.values())
 
 
 class SupervisedLearningPyTorch:
@@ -20,16 +96,13 @@ class SupervisedLearningPyTorch:
             model: Module,
             dataset: SqlDataset,
             nof_max_epochs: int,
+            caption_training_name: str,
             batch_size: int = 64,
-            caption_training_name: str = "amplitude_encoded",
             wandb_log: bool = True,
             wandb_tags: list[str] | None = None,
             log_results_filesystem: bool = True,
-            seed_random_dataset_split: int | None = None,
             lr: float = 1e-6
     ):
-        if seed_random_dataset_split is not None:
-            torch.manual_seed(seed_random_dataset_split)
         train_length: int = int(0.8 * len(dataset))
         test_length: int = len(dataset) - train_length
         train_dataset: Subset
@@ -55,7 +128,7 @@ class SupervisedLearningPyTorch:
         self.__nof_epochs = nof_max_epochs
 
         self.__results_folder_name: str = "{}_{}".format(caption_training_name, shortuuid.uuid().lower())
-        main_path: str = os.path.join(get_root_path(), "results", "9_StatsDatasets")
+        main_path: str = os.path.join(get_root_path(), "results")
         if not os.path.exists(main_path):
             os.mkdir(main_path)
 
@@ -97,6 +170,19 @@ class SupervisedLearningPyTorch:
             }
             torch.save(state_dict, os.path.join(self._path_results_folder, filename))
 
+    def forward(self, data: Tuple):
+        joins: torch.Tensor
+        predicates: torch.Tensor
+        labels: torch.Tensor
+        _, joins, predicates, labels = data
+        joins = joins.type(self.__float_type)
+        predicates = predicates.type(self.__float_type)
+        labels = labels.type(self.__float_type)
+        outputs = self.__model(joins, predicates)
+        output_size = outputs.size()
+        labels = labels.reshape(output_size)
+        return outputs, labels
+
     def training(self):
         loss_fn = MSELoss(reduction='mean')
 
@@ -107,46 +193,12 @@ class SupervisedLearningPyTorch:
             nof_batches = 0
             progress_bar = tqdm(range(len(self.__train_dataloader)))
             start_time_epoch = time.time()
-            data: Tuple
-            for i, data in enumerate(self.__train_dataloader):
+            data_samples: Tuple
+            for i, data_samples in enumerate(self.__train_dataloader):
                 # Zero your gradients for every batch!
                 self._optimizer.zero_grad()
-                if len(data) == 3:
-                    list_idx: torch.Tensor
-                    inputs: torch.Tensor
-                    labels: torch.Tensor
-                    # Every qnn_cardest_data instance is an input + label pair
-                    list_idx, inputs, labels = data
-
-                    list_idx.to(self.__device)
-                    inputs.to(self.__device)
-                    labels.to(self.__device)
-
-                    inputs = inputs.type(self.__float_type)
-                    labels = labels.type(self.__float_type)
-
-                    # Make predictions for this batch
-                    outputs = self.__model(inputs)
-                elif len(data) == 4:
-                    joins: torch.Tensor
-                    predicates: torch.Tensor
-                    labels: torch.Tensor
-
-                    _, joins, predicates, labels = data
-
-                    joins = joins.type(self.__float_type)
-                    predicates = predicates.type(self.__float_type)
-                    labels = labels.type(self.__float_type)
-                    # Make predictions for this batch
-                    outputs = self.__model(joins, predicates)
-                else:
-                    raise Exception("invalid qnn_cardest_data length")
-
-                output_size = outputs.size()
-                labels = labels.reshape(output_size)
-                # Compute the loss and its gradients
-                loss = loss_fn(outputs, labels)
-                # Gather qnn_cardest_data and report
+                y_pred, labels = self.forward(data_samples)
+                loss = loss_fn(y_pred, labels)
                 running_loss += loss.item()
                 loss.backward()
 
@@ -163,40 +215,9 @@ class SupervisedLearningPyTorch:
                 self.save_state_dicts(epoch_index, mean_loss_train, "epoch{}.pth".format(epoch_index))
                 running_loss = 0.
                 nof_batches = 0
-                for i, data in enumerate(self.__test_dataloader):
-                    if len(data) == 3:
-                        list_idx: torch.Tensor
-                        inputs: torch.Tensor
-                        labels: torch.Tensor
-                        # Every qnn_cardest_data instance is an input + label pair
-                        _, list_idx, inputs, labels = data
-
-                        list_idx.to(self.__device)
-                        inputs.to(self.__device)
-                        labels.to(self.__device)
-
-                        inputs = inputs.type(self.__float_type)
-                        labels = labels.type(self.__float_type)
-
-                        # Make predictions for this batch
-                        outputs = self.__model(inputs)
-                    elif len(data) == 4:
-                        joins: torch.Tensor
-                        predicates: torch.Tensor
-                        labels: torch.Tensor
-
-                        _, joins, predicates, labels = data
-
-                        joins = joins.type(self.__float_type)
-                        predicates = predicates.type(self.__float_type)
-                        labels = labels.type(self.__float_type)
-                        # Make predictions for this batch
-                        outputs = self.__model(joins, predicates)
-                    else:
-                        raise Exception("invalid qnn_cardest_data length")
-                    output_size = outputs.size()
-                    labels = labels.reshape(output_size)
-                    loss = loss_fn(outputs, labels)
+                for i, data_samples in enumerate(self.__test_dataloader):
+                    y_pred, labels = self.forward(data_samples)
+                    loss = loss_fn(y_pred, labels)
                     running_loss += loss.item()
                     nof_batches += 1
                 mean_loss_val = running_loss / float(nof_batches)

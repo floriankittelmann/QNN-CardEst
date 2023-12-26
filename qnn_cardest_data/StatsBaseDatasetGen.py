@@ -2,11 +2,39 @@ import abc
 import json
 import os
 from typing import Tuple, Any
-
 import pandas as pd
+import sqlglot
 from tqdm import tqdm
-
 from pkg_root_path import get_root_path
+
+
+def get_table_alias_mapping(query: str):
+    parsed_sql = sqlglot.parse_one(query)
+    return {table.alias_or_name: table.name for table in parsed_sql.find_all(sqlglot.exp.Table)}
+
+
+def is_a_join_condition(_condition: Tuple[str, str, str]) -> bool:
+    return "." in _condition[2]
+
+
+def get_all_conditions_and_joins(query: str) -> Tuple[list[Tuple[str, str, str]], list[Tuple[str, str, str]]]:
+    parsed_sql = sqlglot.parse_one(query)
+    where_statement_parsed = parsed_sql.find(sqlglot.exp.Where)
+    where_statement = str(where_statement_parsed).replace("WHERE", "").strip()
+    condition_split = where_statement.split(" AND ")
+    list_conditions = []
+    list_join_condition = []
+    for condition in condition_split:
+        splitted = condition.split(" ")
+        table_attr = splitted[0]
+        operator = splitted[1]
+        value = ' '.join([splitted[i] for i in range(2, len(splitted))])
+        condition = (table_attr, operator, value)
+        if is_a_join_condition(condition):
+            list_join_condition.append(condition)
+        else:
+            list_conditions.append(condition)
+    return list_conditions, list_join_condition
 
 
 class StatsBaseDatasetGen:

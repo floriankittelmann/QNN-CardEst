@@ -1,8 +1,7 @@
 from typing import Tuple
 import numpy as np
 import pandas as pd
-from quantum_cardest.data.datasets.stats_dataset_helper import get_table_alias_mapping, get_all_conditions_and_joins
-from quantum_cardest.data.utils.StatsBaseDatasetGen import StatsBaseDatasetGen
+from .StatsBaseDatasetGen import StatsBaseDatasetGen, get_table_alias_mapping, get_all_conditions_and_joins
 
 
 def get_one_hot_from_list(element: str, list_of_elements: list[str]) -> list[float]:
@@ -14,7 +13,6 @@ def get_one_hot_enc(index: int, nof_total: int) -> list[float]:
         raise Exception("invalid input")
     return [1.0 if index == i else 0.0
             for i in range(nof_total)]
-
 
 class StatsDatasetGenerationQueryEncoding(StatsBaseDatasetGen):
 

@@ -3,8 +3,8 @@ import os
 from typing import Tuple
 import numpy as np
 from pkg_root_path import get_root_path
-from quantum_cardest.data.datasets.SqlDataset import SqlDataset
-from quantum_cardest.data.utils.StatsDatasetGenerationQueryEncoding import StatsDatasetGenerationQueryEncoding
+from .SqlDataset import SqlDataset
+from .StatsDatasetGenerationQueryEncoding import StatsDatasetGenerationQueryEncoding
 
 
 def get_normed_value_by_bitstring(one_hot_v: list[float]) -> float:

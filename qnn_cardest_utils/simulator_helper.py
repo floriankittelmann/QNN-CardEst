@@ -1,6 +1,6 @@
 from qiskit import Aer  # type: ignore
 from qiskit.primitives import BackendSampler, BackendEstimator  # type: ignore
-from qiskit_aer.primitives import Sampler
+from qiskit_aer.primitives import Sampler  # type: ignore
 
 
 def get_cpu_sampler() -> Sampler:
@@ -11,9 +11,7 @@ def get_cpu_sampler() -> Sampler:
             "device": "CPU",
             "runtime_parameter_bind_enable": True
         },
-        run_options={
-            'shots': 100
-        }
+        run_options={'shots': 100}
     )
     return sampler
 

@@ -4,7 +4,7 @@ from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
 from qnn_cardest_models.QuantumMSCN import QuantumMSCN
 from qnn_cardest_models.SupervisedLearningPyTorch import SupervisedLearningPyTorch
 
-from qnn_cardest_models.simulator_helper import get_cpu_sampler
+from qnn_cardest_utils.simulator_helper import get_cpu_sampler
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Start Training",
