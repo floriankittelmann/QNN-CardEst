@@ -11,3 +11,4 @@ env.json
 /results/
 /wandb/
 /sciagraph-result/
+/notebooks-testing/

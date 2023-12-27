@@ -21,11 +21,50 @@ def get_value_from_bitstring(one_hot_v: list[float]) -> float:
     return bit_value
 
 
+def get_combination_encoded(vector: list[float], possible_ones_in_vector: int) -> float:
+    # get index by value of the entries which have a 1.0
+    tuple_indices: Tuple | Tuple[int] | Tuple[int, int] = ()
+    for i in range(len(vector)):
+        if vector[i] == 1.0:
+            index_to_append = i + 1
+            if len(tuple_indices) < possible_ones_in_vector:
+                tuple_indices = tuple_indices + (index_to_append,)
+            else:
+                raise Exception("this should not happen")
+
+    # check that there are only 2
+    if len(tuple_indices) != possible_ones_in_vector:
+        raise Exception("should have exactly 2 indices which are exactly 1.0")
+
+    # create list[Tuple] with all combinations
+    if possible_ones_in_vector == 2:
+        all_combinations = []
+        for i in range(len(vector)):
+            for j in range(i, len(vector)):
+                if i != j:
+                    all_combinations.append((i + 1, j + 1))
+    elif possible_ones_in_vector == 1:
+        all_combinations = [(i + 1,) for i in range(len(vector))]
+    else:
+        raise Exception("just supported 2 or 1 possible ones in vector")
+
+    # get argument which has this combination
+    index_of_tuple = all_combinations.index(tuple_indices)
+    index_of_tuple = index_of_tuple + 1
+
+    highest_number = len(all_combinations)
+    return float(index_of_tuple) / float(highest_number)
+
+
 class StatsQueryEncDataset(SqlDataset):
     LENGTH_JOIN_VECTOR = len(StatsDatasetGenerationQueryEncoding.PRIMARY_FOREIGN_KEYS)
     LENGTH_PREDICATE_VECTOR = 43 + len(StatsDatasetGenerationQueryEncoding.OPERATORS) + 1
 
-    def __init__(self, one_hot_encoded: bool = True):
+    MODE_ONE_HOT_ENCODED = 1
+    MODE_BIT_STRING_NUMERIC_ENCODED = 2
+    MODE_COMBINATION_NUMERIC_ENCODED = 3
+
+    def __init__(self, encoding_mode: int):
         filename = "query-encoding-without-samples.json"
         print(filename)
         f = open(os.path.join(get_root_path(), "datasets", filename))
@@ -45,19 +84,25 @@ class StatsQueryEncDataset(SqlDataset):
 
         cardinalities: list[float] = []
 
-        self.__one_hot_encoded = one_hot_encoded
-        if one_hot_encoded:
+        self.__encoding_mode = encoding_mode
+        if encoding_mode == self.MODE_ONE_HOT_ENCODED:
             self.length_join_v = self.LENGTH_JOIN_VECTOR
             self.length_predicates_v = self.LENGTH_PREDICATE_VECTOR
-        else:
+        elif (encoding_mode == self.MODE_BIT_STRING_NUMERIC_ENCODED or
+              encoding_mode == self.MODE_COMBINATION_NUMERIC_ENCODED):
             self.length_join_v = 1
             self.length_predicates_v = 3
+        else:
+            raise Exception("please choose an encoding mode that exists")
 
-        print("Shape joins: {}".format((0, max_join_set, self.length_join_v)))
-        print("Predicates joins: {}".format((0, max_predicates_set, self.length_predicates_v)))
+        shape_joins = (0, max_join_set, self.length_join_v)
+        shape_predicates = (0, max_predicates_set, self.length_predicates_v)
 
-        self.__join: np.ndarray = np.zeros((0, max_join_set, self.length_join_v))
-        self.__predicates: np.ndarray = np.zeros((0, max_predicates_set, self.length_predicates_v))
+        print("Shape joins: {}".format(shape_joins))
+        print("Predicates joins: {}".format(shape_predicates))
+
+        self.__join: np.ndarray = np.zeros(shape_joins)
+        self.__predicates: np.ndarray = np.zeros(shape_predicates)
 
         for sql in data_of_json.keys():
             data = data_of_json[sql]
@@ -85,10 +130,14 @@ class StatsQueryEncDataset(SqlDataset):
         join_set: list[list[float]] = data["joins_set"]
         join_set_finally = np.zeros((1, max_join_set, self.length_join_v))
         for i, join_v in enumerate(join_set):
-            if self.__one_hot_encoded:
+            if self.__encoding_mode == self.MODE_ONE_HOT_ENCODED:
                 value = np.array(join_v)
-            else:
+            elif self.__encoding_mode == self.MODE_BIT_STRING_NUMERIC_ENCODED:
                 value = np.array(get_normed_value_by_bitstring(join_v)).reshape((1, 1))
+            elif self.__encoding_mode == self.MODE_COMBINATION_NUMERIC_ENCODED:
+                value = np.array(get_combination_encoded(join_v, 2)).reshape((1, 1))
+            else:
+                raise Exception("the encoding mode is not implemented")
             join_set_finally[0, i] = value
 
         return join_set_finally
@@ -103,7 +152,7 @@ class StatsQueryEncDataset(SqlDataset):
             predicate_value: float
             column_vector, operator_vector, predicate_value = data_tuple
             value: float | np.ndarray
-            if self.__one_hot_encoded:
+            if self.__encoding_mode == self.MODE_ONE_HOT_ENCODED:
                 data_raw: list[float] = []
                 for value in column_vector:
                     data_raw.append(value)
@@ -111,10 +160,16 @@ class StatsQueryEncDataset(SqlDataset):
                     data_raw.append(value)
                 data_raw.append(predicate_value)
                 value = np.array(data_raw)
-            else:
+            elif self.__encoding_mode == self.MODE_BIT_STRING_NUMERIC_ENCODED:
                 column_value = get_normed_value_by_bitstring(column_vector)
                 operator_value = get_normed_value_by_bitstring(operator_vector)
-                value = np.array([column_value, operator_value, predicate_value]).reshape((1, 3))    # type: ignore
+                value = np.array([column_value, operator_value, predicate_value]).reshape((1, 3))  # type: ignore
+            elif self.__encoding_mode == self.MODE_COMBINATION_NUMERIC_ENCODED:
+                column_value = get_combination_encoded(column_vector, 1)
+                operator_value = get_combination_encoded(operator_vector, 1)
+                value = np.array([column_value, operator_value, predicate_value]).reshape((1, 3))  #
+            else:
+                raise Exception("the encoding mode is not implemented")
             predicates_set_finally[0, i] = value
 
         return predicates_set_finally

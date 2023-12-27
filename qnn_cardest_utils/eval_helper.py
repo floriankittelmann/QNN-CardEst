@@ -21,8 +21,8 @@ def get_cardinality_from_prediction(prediction_or_label: np.array, dataset: Stat
 
 
 def get_q_errors(
-        model: nn.Module,
-        dataset: StatsQueryEncDataset
+    model: nn.Module,
+    dataset: StatsQueryEncDataset
 ):
     dataloader_whole_dataset = DataLoader(dataset, batch_size=len(dataset), shuffle=False)
 

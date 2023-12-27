@@ -14,8 +14,8 @@ if __name__ == '__main__':
 
     nof_hidden = int(config['hidden_layers'])
     lr_input = int(config['lr'])
-    model, dataset = ClassicalMSCN(nof_hidden_layers=nof_hidden, one_hot_encoded=False), StatsQueryEncDataset(
-        one_hot_encoded=False)
+    model = ClassicalMSCN(nof_hidden_layers=nof_hidden, one_hot_encoded=False)
+    dataset = StatsQueryEncDataset(encoding_mode=StatsQueryEncDataset.MODE_BIT_STRING_NUMERIC_ENCODED)
 
     caption = "mscn-final-model-classical-hl{}-lr{}".format(nof_hidden, lr_input)
     batch_size = 64

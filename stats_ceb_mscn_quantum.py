@@ -28,7 +28,7 @@ if __name__ == '__main__':
     sampler = get_cpu_sampler()
 
     model = QuantumMSCN(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler)
-    dataset = StatsQueryEncDataset(one_hot_encoded=False)
+    dataset = StatsQueryEncDataset(encoding_mode=StatsQueryEncDataset.MODE_BIT_STRING_NUMERIC_ENCODED)
 
     wandb_log: bool = True
     now_date = datetime.now()
