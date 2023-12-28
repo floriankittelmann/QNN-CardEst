@@ -35,10 +35,10 @@ if __name__ == '__main__':
     model = QuantumMSCN(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler)
     dataset = StatsQueryEncDataset(encoding_mode=encoding_mode)
 
-    wandb_log: bool = False
+    wandb_log: bool = True
     now_date = datetime.now()
     wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption)]
-    log_on_filesystem = False
+    log_on_filesystem = True
 
     nof_epochs = 500
     train = SupervisedLearningPyTorch(
