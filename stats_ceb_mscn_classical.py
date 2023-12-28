@@ -23,10 +23,10 @@ if __name__ == '__main__':
     lr_input = lr_input * -1
     lr = 10**lr_input
 
-    wandb_log: bool = True
+    wandb_log: bool = False
     now_date = datetime.now()
     wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption)]
-    log_on_filesystem = True
+    log_on_filesystem = False
 
     nof_epochs = 3000
     train = SupervisedLearningPyTorch(

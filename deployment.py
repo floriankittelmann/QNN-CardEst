@@ -7,7 +7,7 @@ APU = 3
 if __name__ == '__main__':
     server: int = WARP03
     with_new_installation: bool = False
-    repository_name: str = "https://github.com/floriankittelmann/qiskit-q-gan.git"
+    repository_name: str = "https://github.com/floriankittelmann/QNN-CardEst.git"
 
     hostname: str
     username: str
@@ -16,18 +16,18 @@ if __name__ == '__main__':
     if server == APU:
         hostname = "160.85.252.140"
         username = "ubuntu"
-        workspace_path = "/home/ubuntu/qgan_qiskit_prod"
+        workspace_path = "/home/ubuntu/qnn-cardest"
         conda_env = None
     elif server == WARP03:
         hostname = "warp03.cloudlab.zhaw.ch"
         username = "kitteflo"
-        workspace_path = "/home/kitteflo/qgan_qiskit_prod"
-        conda_env = "qiskit_qgan"
+        workspace_path = "/home/kitteflo/qnn-cardest"
+        conda_env = "qnn_cardest"
     elif server == WARP01:
         hostname = "warp01.cloudlab.zhaw.ch"
         username = "kitteflo"
-        workspace_path = "/home/kitteflo/qgan_qiskit_prod"
-        conda_env = "qiskit_qgan"
+        workspace_path = "/home/kitteflo/qnn-cardest"
+        conda_env = "qnn_cardest"
     else:
         raise Exception("server is not valid")
 
