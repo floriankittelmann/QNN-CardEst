@@ -14,7 +14,6 @@ class QuantumMSCN(nn.Module):
         super().__init__()
 
         input_joins = QuantumCircuit(2)
-        input_joins.h([0, 1])
         input_joins.rz(phi=Parameter("x1"), qubit=0)
         input_joins.rz(phi=Parameter("x2"), qubit=1)
         input_joins.cx(control_qubit=0, target_qubit=1)
@@ -25,7 +24,6 @@ class QuantumMSCN(nn.Module):
                                                       sampler=_sampler, resize_inputs=True)
 
         input_predicates = QuantumCircuit(2)
-        input_predicates.h([0, 1])
         input_predicates.rz(phi=Parameter("x1"), qubit=0)
         input_predicates.rz(phi=Parameter("x2"), qubit=1)
         input_predicates.cry(theta=Parameter("x3"), control_qubit=0, target_qubit=1)
@@ -36,7 +34,6 @@ class QuantumMSCN(nn.Module):
                                                            sampler=_sampler, resize_inputs=True)
 
         input_outputlayer = QuantumCircuit(3)
-        input_outputlayer.h(qubit=[0, 1, 2])
         input_outputlayer.compose(TwoLocal(num_qubits=3, reps=1, rotation_blocks="rz", entanglement_blocks="crx",
                                            entanglement="linear").decompose(), inplace=True)
 

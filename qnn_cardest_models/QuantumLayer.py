@@ -18,6 +18,7 @@ class QuantumLayer(nn.Module):
         reps: int,
         calculate_input_grads: bool,
         sampler: BaseSampler,
+        use_hadarmard_gate_in_the_beginning: bool = True,
         resize_inputs: bool = False,
         resize_outputs: bool = False
     ):
@@ -30,6 +31,8 @@ class QuantumLayer(nn.Module):
         nof_qubits: int = S_x.num_qubits
         nof_measured_states: int = 2**nof_qubits
         qc: QuantumCircuit = QuantumCircuit(nof_qubits)
+        if use_hadarmard_gate_in_the_beginning:
+            qc.h([i for i in range(nof_qubits)])
 
         input_params = [Parameter("x[{}]".format(i)) for i in range(S_x.num_parameters)]
         parameter_params = [Parameter("θ[{}]".format(i)) for i in range(U_theta.num_parameters * reps)]
