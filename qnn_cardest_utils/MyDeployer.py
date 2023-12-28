@@ -31,7 +31,7 @@ class MyDeployer:
         self.__delete_old_versions: bool = True
         self.__shared_files: list[str] = ['env.json']
         self.__shared_folders: list[str] = ['results', 'datasets']
-        self.__experiments_config: str = "experiments_config.json"
+        self.__experiments_config: str = "deployment_experiments.json"
 
         pwd: str = getpass('Password: ')
         print("Connect to Server {} with user {}".format(hostname, username))
