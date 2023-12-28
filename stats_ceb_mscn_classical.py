@@ -9,15 +9,19 @@ if __name__ == '__main__':
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--hidden-layers", type=int, help="REQUIRED hidden layers", required=True)
     parser.add_argument("--lr", type=int, help="REQUIRED learning rate", required=True)
+    parser.add_argument("--encoding-mode", type=int,
+                        default=StatsQueryEncDataset.MODE_BIT_STRING_NUMERIC_ENCODED,
+                        help="REQUIRED encoding mode", required=True)
     args = parser.parse_args()
     config = vars(args)
 
     nof_hidden = int(config['hidden_layers'])
     lr_input = int(config['lr'])
+    encoding_mode = int(config['encoding_mode'])
     model = ClassicalMSCN(nof_hidden_layers=nof_hidden, one_hot_encoded=False)
-    dataset = StatsQueryEncDataset(encoding_mode=StatsQueryEncDataset.MODE_BIT_STRING_NUMERIC_ENCODED)
+    dataset = StatsQueryEncDataset(encoding_mode=encoding_mode)
 
-    caption = "mscn-final-model-classical-hl{}-lr{}".format(nof_hidden, lr_input)
+    caption = "mscn-classical-hl{}-lr{}-encoding{}".format(nof_hidden, lr_input, encoding_mode)
     batch_size = 64
     lr_input = lr_input * -1
     lr = 10**lr_input

@@ -1,3 +1,5 @@
+import math
+
 import torch
 from qiskit import QuantumCircuit  # type: ignore
 from qiskit.circuit import Parameter  # type: ignore
@@ -16,8 +18,9 @@ class QuantumMSCN(nn.Module):
         input_joins.h([0, 1])
         input_joins.crz(theta=Parameter("x1"), control_qubit=0, target_qubit=1)
         qnn_joins = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz", entanglement="full").decompose()
-        self.joins_layer: QuantumLayer = QuantumLayer(input_joins, qnn_joins, reps=reps_layers, calculate_input_grads=False,
-                                                      sampler=_sampler)
+        self.joins_layer: QuantumLayer = QuantumLayer(input_joins, qnn_joins, reps=reps_layers,
+                                                      calculate_input_grads=False,
+                                                      sampler=_sampler, resize_inputs=True)
 
         input_predicates = QuantumCircuit(2)
         input_predicates.h([0, 1])
@@ -27,7 +30,8 @@ class QuantumMSCN(nn.Module):
         qnn_predicates = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz",
                                   entanglement="full").decompose()
         self.predicates_layer: QuantumLayer = QuantumLayer(input_predicates, qnn_predicates, reps=reps_layers,
-                                                           calculate_input_grads=False, sampler=_sampler)
+                                                           calculate_input_grads=False,
+                                                           sampler=_sampler, resize_inputs=True)
 
         input_outputlayer = QuantumCircuit(3)
         input_outputlayer.h(qubit=[0, 1, 2])
@@ -36,8 +40,10 @@ class QuantumMSCN(nn.Module):
 
         qnn_output = TwoLocal(num_qubits=3, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz",
                               entanglement="full").decompose()
-        self.output_layer: nn.Sequential = nn.Sequential(
-            QuantumLayer(input_outputlayer, qnn_output, reps=reps_layers, calculate_input_grads=True, sampler=_sampler),
+        self.output_qnn: QuantumLayer = QuantumLayer(input_outputlayer, qnn_output, reps=reps_layers,
+                                                     calculate_input_grads=True, sampler=_sampler,
+                                                     resize_inputs=True, resize_outputs=True)
+        self.output_encoding: nn.Sequential = nn.Sequential(
             nn.Linear(2**3, 1),
             nn.Sigmoid()
         )
@@ -46,11 +52,20 @@ class QuantumMSCN(nn.Module):
         return torch.mean(x, axis=1)  # type: ignore
 
     def forward(self, joins: torch.Tensor, predicates: torch.Tensor):
+        def preprocessing_resize(x: torch.Tensor) -> torch.Tensor:
+            threshold_resize = 0.05
+            return x * (2.0 * math.pi - threshold_resize)
+
+        joins = preprocessing_resize(joins)
         joins = self.joins_layer(joins)
         joins = self.mean_and_resize(joins)
 
+        predicates = preprocessing_resize(predicates)
         predicates = self.predicates_layer(predicates)
         predicates = self.mean_and_resize(predicates)
 
         concat_tensor = torch.cat((joins, predicates), dim=-1)
-        return self.output_layer(concat_tensor)
+        concat_tensor = preprocessing_resize(concat_tensor)
+        out = self.output_qnn(concat_tensor)
+        out = out * 2.0 - 1.0
+        return self.output_encoding(out)

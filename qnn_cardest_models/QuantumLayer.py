@@ -1,3 +1,5 @@
+import math
+
 import torch
 from qiskit import QuantumCircuit  # type: ignore
 from qiskit.circuit import Parameter  # type: ignore
@@ -15,12 +17,16 @@ class QuantumLayer(nn.Module):
         U_theta: QuantumCircuit,
         reps: int,
         calculate_input_grads: bool,
-        sampler: BaseSampler
+        sampler: BaseSampler,
+        resize_inputs: bool = False,
+        resize_outputs: bool = False
     ):
         super().__init__()
         if reps < 1:
             raise Exception("reps should be minimum 1")
 
+        self.__resize_inputs = resize_inputs
+        self.__resize_outputs = resize_outputs
         nof_qubits: int = S_x.num_qubits
         nof_measured_states: int = 2**nof_qubits
         qc: QuantumCircuit = QuantumCircuit(nof_qubits)
@@ -57,4 +63,7 @@ class QuantumLayer(nn.Module):
         return self.qc
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.qnn_layer(x)  # type: ignore
+        x = self.qnn_layer(x)  # type: ignore
+        if self.__resize_outputs:
+            x = x * 2.0
+        return x
