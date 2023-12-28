@@ -1,5 +1,4 @@
 import math
-
 import torch
 from qiskit import QuantumCircuit  # type: ignore
 from qiskit.circuit import Parameter  # type: ignore
@@ -17,7 +16,8 @@ class QuantumMSCN(nn.Module):
         input_joins = QuantumCircuit(2)
         input_joins.h([0, 1])
         input_joins.crz(theta=Parameter("x1"), control_qubit=0, target_qubit=1)
-        qnn_joins = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz", entanglement="full").decompose()
+        qnn_joins = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz",
+                             entanglement="full").decompose()
         self.joins_layer: QuantumLayer = QuantumLayer(input_joins, qnn_joins, reps=reps_layers,
                                                       calculate_input_grads=False,
                                                       sampler=_sampler, resize_inputs=True)
