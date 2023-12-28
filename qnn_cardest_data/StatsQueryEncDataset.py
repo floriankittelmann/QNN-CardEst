@@ -21,39 +21,24 @@ def get_value_from_bitstring(one_hot_v: list[float]) -> float:
     return bit_value
 
 
-def get_combination_encoded(vector: list[float], possible_ones_in_vector: int) -> float:
+def get_numeric_value_from_onehot(vector: list[float]) -> float:
     # get index by value of the entries which have a 1.0
     tuple_indices: Tuple | Tuple[int] | Tuple[int, int] = ()
+    index_one_hot = None
     for i in range(len(vector)):
         if vector[i] == 1.0:
-            index_to_append = i + 1
-            if len(tuple_indices) < possible_ones_in_vector:
-                tuple_indices = tuple_indices + (index_to_append,)
+            if index_one_hot is None:
+                index_one_hot = i + 1
             else:
-                raise Exception("this should not happen")
+                raise Exception("the vector should contain just one time a 1.0")
+        elif vector[i] != 0.0:
+            raise Exception("the vector should just contain 0.0 and 1.0")
 
-    # check that there are only 2
-    if len(tuple_indices) != possible_ones_in_vector:
-        raise Exception("should have exactly 2 indices which are exactly 1.0")
+    if index_one_hot is None:
+        raise Exception("there was not a single 1.0 value in the vector")
 
-    # create list[Tuple] with all combinations
-    if possible_ones_in_vector == 2:
-        all_combinations = []
-        for i in range(len(vector)):
-            for j in range(i, len(vector)):
-                if i != j:
-                    all_combinations.append((i + 1, j + 1))
-    elif possible_ones_in_vector == 1:
-        all_combinations = [(i + 1,) for i in range(len(vector))]
-    else:
-        raise Exception("just supported 2 or 1 possible ones in vector")
-
-    # get argument which has this combination
-    index_of_tuple = all_combinations.index(tuple_indices)
-    index_of_tuple = index_of_tuple + 1
-
-    highest_number = len(all_combinations)
-    return float(index_of_tuple) / float(highest_number)
+    highest_number = len(vector)
+    return float(index_one_hot) / float(highest_number)
 
 
 class StatsQueryEncDataset(SqlDataset):
@@ -88,9 +73,11 @@ class StatsQueryEncDataset(SqlDataset):
         if encoding_mode == self.MODE_ONE_HOT_ENCODED:
             self.length_join_v = self.LENGTH_JOIN_VECTOR
             self.length_predicates_v = self.LENGTH_PREDICATE_VECTOR
-        elif (encoding_mode == self.MODE_BIT_STRING_NUMERIC_ENCODED or
-              encoding_mode == self.MODE_COMBINATION_NUMERIC_ENCODED):
+        elif encoding_mode == self.MODE_BIT_STRING_NUMERIC_ENCODED:
             self.length_join_v = 1
+            self.length_predicates_v = 3
+        elif encoding_mode == self.MODE_COMBINATION_NUMERIC_ENCODED:
+            self.length_join_v = 2
             self.length_predicates_v = 3
         else:
             raise Exception("please choose an encoding mode that exists")
@@ -135,7 +122,31 @@ class StatsQueryEncDataset(SqlDataset):
             elif self.__encoding_mode == self.MODE_BIT_STRING_NUMERIC_ENCODED:
                 value = np.array(get_normed_value_by_bitstring(join_v)).reshape((1, 1))
             elif self.__encoding_mode == self.MODE_COMBINATION_NUMERIC_ENCODED:
-                value = np.array(get_combination_encoded(join_v, 2)).reshape((1, 1))
+                vector_one = []
+                vector_two = []
+                first_already_has_one_value = False
+                second_already_has_one_value = False
+                for join_value in join_v:
+                    if join_value == 1.0:
+                        if not first_already_has_one_value:
+                            vector_one.append(1.0)
+                            vector_two.append(0.0)
+                            first_already_has_one_value = True
+                        elif not second_already_has_one_value:
+                            vector_one.append(0.0)
+                            vector_two.append(1.0)
+                            second_already_has_one_value = True
+                        else:
+                            raise Exception("just two times a value 1.0 should be there")
+                    else:
+                        vector_one.append(0.0)
+                        vector_two.append(0.0)
+                if not first_already_has_one_value or not second_already_has_one_value:
+                    raise Exception("two values should be a 1.0")
+                value = np.array([
+                    get_numeric_value_from_onehot(vector_one),
+                    get_numeric_value_from_onehot(vector_two)
+                ]).reshape((1, 2))
             else:
                 raise Exception("the encoding mode is not implemented")
             join_set_finally[0, i] = value
@@ -165,8 +176,8 @@ class StatsQueryEncDataset(SqlDataset):
                 operator_value = get_normed_value_by_bitstring(operator_vector)
                 value = np.array([column_value, operator_value, predicate_value]).reshape((1, 3))  # type: ignore
             elif self.__encoding_mode == self.MODE_COMBINATION_NUMERIC_ENCODED:
-                column_value = get_combination_encoded(column_vector, 1)
-                operator_value = get_combination_encoded(operator_vector, 1)
+                column_value = get_numeric_value_from_onehot(column_vector)
+                operator_value = get_numeric_value_from_onehot(operator_vector)
                 value = np.array([column_value, operator_value, predicate_value]).reshape((1, 3))  #
             else:
                 raise Exception("the encoding mode is not implemented")

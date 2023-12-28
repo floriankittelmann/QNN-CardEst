@@ -15,7 +15,9 @@ class QuantumMSCN(nn.Module):
 
         input_joins = QuantumCircuit(2)
         input_joins.h([0, 1])
-        input_joins.crz(theta=Parameter("x1"), control_qubit=0, target_qubit=1)
+        input_joins.rz(phi=Parameter("x1"), qubit=0)
+        input_joins.rz(phi=Parameter("x2"), qubit=1)
+        input_joins.cx(control_qubit=0, target_qubit=1)
         qnn_joins = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz",
                              entanglement="full").decompose()
         self.joins_layer: QuantumLayer = QuantumLayer(input_joins, qnn_joins, reps=reps_layers,
