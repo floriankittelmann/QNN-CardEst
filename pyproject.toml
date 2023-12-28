@@ -23,7 +23,7 @@ torch = [
     {version = "^2.0.1+cu118", source = "pytorch", markers = "sys_platform == 'linux'"},
     {version = "^2.0.1", source = "pypi", markers = "sys_platform == 'darwin'"}
 ]
-qiskit-aer = {version = "^0.13.1", source = "pypi", markers = "sys_platform == 'darwin'"}
+qiskit-aer = "^0.13.1"
 ipython = "^8.16.0"
 tqdm = "^4.66.1"
 wandb = "^0.16"
