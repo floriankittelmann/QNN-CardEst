@@ -3,6 +3,7 @@ import math
 import os.path
 from typing import Tuple
 import numpy as np
+import pandas as pd
 import torch
 from matplotlib import pyplot as plt
 from torch import nn
@@ -10,6 +11,52 @@ from torch.nn import Module, MSELoss
 from torch.utils.data import DataLoader, Subset
 from qnn_cardest_data.SqlDataset import SqlDataset
 from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
+
+
+def make_plots_multiple_training_runs(
+    list_folder_name: list[str],
+    model: nn.Module,
+    dataset: StatsQueryEncDataset,
+    epoch_to_evaluate: int
+):
+    list_train_loss = []
+    list_val_loss = []
+    for name in list_folder_name:
+        print(name)
+        train_loss, val_loss = make_card_plots_together(name, model, dataset, epoch_to_evaluate)
+        plt.show()
+        print("Train: {} / Val: {}".format(train_loss, val_loss))
+        list_train_loss.append(train_loss)
+        list_val_loss.append(val_loss)
+        make_train_loss_plot(name)
+        plt.show()
+    np_train_loss = np.array(list_train_loss)
+    np_val_loss = np.array(list_val_loss)
+    print("Train Loss Mean (N={}): {}".format(len(list_train_loss), np_train_loss.mean()))
+    print("Train Loss Std (N={}): {}".format(len(list_train_loss), np_train_loss.std()))
+    print("Val Loss Mean (N={}): {}".format(len(list_val_loss), np_val_loss.mean()))
+    print("Val Loss Std (N={}): {}".format(len(list_val_loss), np_val_loss.std()))
+
+
+def make_card_plots_together(folder_name: str, model: nn.Module, dataset: StatsQueryEncDataset, epoch: int) -> Tuple[
+    float, float]:
+    fig, axs = plt.subplots(1, 2, figsize=(12, 4))
+    loaded_data = torch.load(os.path.join(folder_name, "epoch{}.pth".format(epoch)), map_location=torch.device('cpu'))
+    print("---- Epoch {} ----".format(loaded_data['epoch']))
+    model.load_state_dict(loaded_data['model_state_dict'])
+    model.eval()
+    return plot_cards_pytorch_model(model, dataset, folder_name, axs[0], axs[1])
+
+
+def make_train_loss_plot(folder_name: str, should_plot_val_loss: bool = True):
+    df = pd.read_csv(os.path.join(folder_name, "training_results.csv"))
+    fig, axs = plt.subplots(1, 1, figsize=(12, 4))
+    axs.plot(df['epoch'], df['train-loss'], linestyle='solid')
+    _, ymax = axs.get_ylim()
+    axs.set_ylim((0.0, ymax))
+    if should_plot_val_loss:
+        df = df[df['val-loss'].isna() == False]
+        axs.plot(df['epoch'], df['val-loss'])
 
 
 def get_cardinality_from_prediction(prediction_or_label: np.array, dataset: StatsQueryEncDataset) -> np.array:
@@ -21,8 +68,8 @@ def get_cardinality_from_prediction(prediction_or_label: np.array, dataset: Stat
 
 
 def get_q_errors(
-    model: nn.Module,
-    dataset: StatsQueryEncDataset
+        model: nn.Module,
+        dataset: StatsQueryEncDataset
 ):
     dataloader_whole_dataset = DataLoader(dataset, batch_size=len(dataset), shuffle=False)
 
