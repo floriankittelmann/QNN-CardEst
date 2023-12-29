@@ -14,6 +14,27 @@ from qnn_cardest_data.SqlDataset import SqlDataset
 from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
 
 
+def get_q_errors_percentiles_table(
+    dict_models: dict[str, Tuple[str, nn.Module]],
+    dataset: StatsQueryEncDataset,
+    epoch: int
+) -> pd.DataFrame:
+    df = pd.DataFrame(columns=["50%", "90%", "99%"])
+    for foldername in dict_models.keys():
+        model = dict_models[foldername][1]
+        caption = dict_models[foldername][0]
+        df.loc[caption] = make_q_errors(foldername, model, dataset, epoch)
+    return df
+def make_q_errors(foldername: str, model: nn.Module, dataset: StatsQueryEncDataset, epoch: int|None):
+    filename = "current_epoch.pth"
+    if epoch is not None:
+        filename = "epoch{}.pth".format(epoch)
+    loaded_data = torch.load(os.path.join(foldername, filename), map_location=torch.device('cpu'))
+    print("---- Epoch {} ----".format(loaded_data['epoch']))
+    model.load_state_dict(loaded_data['model_state_dict'])
+    model.eval()
+    return get_q_errors(model, dataset)
+
 def tikzplotlib_with_legend(axes, filename):
     """
     workaround for matplotlib 3.6 renamed legend's _ncol to _ncols, which breaks tikzplotlib
