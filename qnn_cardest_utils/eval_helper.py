@@ -13,11 +13,15 @@ from qnn_cardest_data.SqlDataset import SqlDataset
 from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
 
 
+def count_parameters_in_model(model: nn.Module):
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+
 def make_plots_multiple_training_runs(
-    list_folder_name: list[str],
-    model: nn.Module,
-    dataset: StatsQueryEncDataset,
-    epoch_to_evaluate: int
+        list_folder_name: list[str],
+        model: nn.Module,
+        dataset: StatsQueryEncDataset,
+        epoch_to_evaluate: int
 ):
     list_train_loss = []
     list_val_loss = []
