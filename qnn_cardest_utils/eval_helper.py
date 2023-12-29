@@ -4,6 +4,7 @@ import os.path
 from typing import Tuple
 import numpy as np
 import pandas as pd
+import tikzplotlib
 import torch
 from matplotlib import pyplot as plt
 from torch import nn
@@ -12,6 +13,23 @@ from torch.utils.data import DataLoader, Subset
 from qnn_cardest_data.SqlDataset import SqlDataset
 from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
 
+
+def tikzplotlib_with_legend(axes, filename):
+    """
+    workaround for matplotlib 3.6 renamed legend's _ncol to _ncols, which breaks tikzplotlib
+    """
+    def _fix_legend(obj):
+        if hasattr(obj, "_ncols"):
+            obj._ncol = obj._ncols
+        for child in obj.get_children():
+            _fix_legend(child)
+
+    if isinstance(axes, list):
+        for ax in axes:
+            _fix_legend(ax)
+    else:
+        _fix_legend(axes)
+    tikzplotlib.save(filename)
 
 def count_parameters_in_model(model: nn.Module):
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -52,9 +70,10 @@ def make_card_plots_together(folder_name: str, model: nn.Module, dataset: StatsQ
     return plot_cards_pytorch_model(model, dataset, folder_name, axs[0], axs[1])
 
 
-def make_train_loss_plot(folder_name: str, should_plot_val_loss: bool = True):
+def make_train_loss_plot(folder_name: str, should_plot_val_loss: bool = True, axs=None):
     df = pd.read_csv(os.path.join(folder_name, "training_results.csv"))
-    fig, axs = plt.subplots(1, 1, figsize=(12, 4))
+    if axs is None:
+        _, axs = plt.subplots(1, 1, figsize=(12, 4))
     axs.plot(df['epoch'], df['train-loss'], linestyle='solid')
     _, ymax = axs.get_ylim()
     axs.set_ylim((0.0, ymax))
