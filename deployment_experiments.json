@@ -1,22 +1,7 @@
 [
   {
     "script": "stats_ceb_mscn_quantum.py",
-    "nof_experiments": 1,
-    "args": "--reps-layers=3 --reps-qnn=1 --lr=1 --batch-size=32"
-  },
-  {
-    "script": "stats_ceb_mscn_quantum.py",
-    "nof_experiments": 1,
+    "nof_experiments": 4,
     "args": "--reps-layers=3 --reps-qnn=1 --lr=2 --batch-size=32"
-  },
-  {
-    "script": "stats_ceb_mscn_quantum.py",
-    "nof_experiments": 1,
-    "args": "--reps-layers=3 --reps-qnn=1 --lr=3 --batch-size=32"
-  },
-  {
-    "script": "stats_ceb_mscn_quantum.py",
-    "nof_experiments": 1,
-    "args": "--reps-layers=3 --reps-qnn=1 --lr=4 --batch-size=32"
   }
 ]
