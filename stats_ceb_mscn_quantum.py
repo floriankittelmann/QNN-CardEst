@@ -3,6 +3,7 @@ from datetime import datetime
 from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
 from qnn_cardest_models.QuantumMSCN import QuantumMSCN
 from qnn_cardest_models.SupervisedLearningPyTorch import SupervisedLearningPyTorch
+from qnn_cardest_utils.eval_helper import count_parameters_in_model
 
 from qnn_cardest_utils.simulator_helper import get_cpu_sampler
 
@@ -13,6 +14,7 @@ if __name__ == '__main__':
     parser.add_argument("--reps-qnn", type=int, help="REQUIRED repetitions qnn", required=True)
     parser.add_argument("--lr", type=int, help="REQUIRED learning rate", required=True)
     parser.add_argument("--batch-size", type=int, default=64, help="REQUIRED batch-size")
+    parser.add_argument("--multiple-rot-blocks", action=argparse.BooleanOptionalAction)
     args = parser.parse_args()
     config = vars(args)
 
@@ -20,16 +22,22 @@ if __name__ == '__main__':
     reps_qnn = int(config['reps_qnn'])
     lr_input = int(config['lr'])
     batch_size = int(config['batch_size'])
+    multiple_rot_blocks = bool(config['multiple_rot_blocks'])
     encoding_mode = StatsQueryEncDataset.MODE_COMBINATION_NUMERIC_ENCODED
     caption = "mscn-quantum-rl{}-rqnn{}-lr{}-b{}".format(reps_layers, reps_qnn,
-                                                                        lr_input, batch_size, encoding_mode)
+                                                         lr_input, batch_size, encoding_mode)
 
     lr_input = lr_input * -1
-    lr = 10**lr_input
+    lr = 10 ** lr_input
 
     sampler = get_cpu_sampler()
 
-    model = QuantumMSCN(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler)
+    qnn_rotation_block = "rx"
+    if multiple_rot_blocks:
+        qnn_rotation_block = ["rx", "ry", "rz"]
+    model = QuantumMSCN(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler,
+                        qnn_rotation_block=qnn_rotation_block)
+    print("Numbers of parameters in model: {}".format(count_parameters_in_model(model)))
     dataset = StatsQueryEncDataset(encoding_mode=encoding_mode)
 
     wandb_log: bool = True

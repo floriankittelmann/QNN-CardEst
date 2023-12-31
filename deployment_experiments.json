@@ -1,12 +1,12 @@
 [
   {
     "script": "stats_ceb_mscn_quantum.py",
-    "nof_experiments": 5,
-    "args": "--reps-layers=2 --reps-qnn=1 --lr=2 --batch-size=32"
+    "nof_experiments": 1,
+    "args": "--reps-layers=2 --reps-qnn=1 --lr=2 --batch-size=32 --multiple-rot-blocks"
   },
   {
     "script": "stats_ceb_mscn_quantum.py",
     "nof_experiments": 5,
-    "args": "--reps-layers=2 --reps-qnn=2 --lr=2 --batch-size=32"
+    "args": "--reps-layers=3 --reps-qnn=2 --lr=2 --batch-size=32 --multiple-rot-blocks"
   }
 ]

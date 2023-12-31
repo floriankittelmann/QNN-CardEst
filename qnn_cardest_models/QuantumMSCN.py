@@ -10,14 +10,14 @@ from .QuantumLayer import QuantumLayer
 
 class QuantumMSCN(nn.Module):
 
-    def __init__(self, reps_layers: int, reps_qnn: int, _sampler: Sampler):
+    def __init__(self, reps_layers: int, reps_qnn: int, _sampler: Sampler, qnn_rotation_block: str | list[str] = "rx"):
         super().__init__()
 
         input_joins = QuantumCircuit(2)
         input_joins.rz(phi=Parameter("x1"), qubit=0)
         input_joins.rz(phi=Parameter("x2"), qubit=1)
         input_joins.cx(control_qubit=0, target_qubit=1)
-        qnn_joins = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz",
+        qnn_joins = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
                              entanglement="full").decompose()
         self.joins_layer: QuantumLayer = QuantumLayer(input_joins, qnn_joins, reps=reps_layers,
                                                       calculate_input_grads=False,
@@ -27,7 +27,7 @@ class QuantumMSCN(nn.Module):
         input_predicates.rz(phi=Parameter("x1"), qubit=0)
         input_predicates.rz(phi=Parameter("x2"), qubit=1)
         input_predicates.cry(theta=Parameter("x3"), control_qubit=0, target_qubit=1)
-        qnn_predicates = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz",
+        qnn_predicates = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
                                   entanglement="full").decompose()
         self.predicates_layer: QuantumLayer = QuantumLayer(input_predicates, qnn_predicates, reps=reps_layers,
                                                            calculate_input_grads=False,
@@ -37,7 +37,7 @@ class QuantumMSCN(nn.Module):
         input_outputlayer.compose(TwoLocal(num_qubits=3, reps=1, rotation_blocks="rz", entanglement_blocks="crx",
                                            entanglement="linear").decompose(), inplace=True)
 
-        qnn_output = TwoLocal(num_qubits=3, reps=reps_qnn, rotation_blocks="rx", entanglement_blocks="cz",
+        qnn_output = TwoLocal(num_qubits=3, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
                               entanglement="full").decompose()
         self.output_qnn: QuantumLayer = QuantumLayer(input_outputlayer, qnn_output, reps=reps_layers,
                                                      calculate_input_grads=True, sampler=_sampler,
