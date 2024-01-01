@@ -18,16 +18,12 @@ class QuantumLayer(nn.Module):
         reps: int,
         calculate_input_grads: bool,
         sampler: BaseSampler,
-        use_hadarmard_gate_in_the_beginning: bool = True,
-        resize_inputs: bool = False,
-        resize_outputs: bool = False
+        use_hadarmard_gate_in_the_beginning: bool = True
     ):
         super().__init__()
         if reps < 1:
             raise Exception("reps should be minimum 1")
 
-        self.__resize_inputs = resize_inputs
-        self.__resize_outputs = resize_outputs
         nof_qubits: int = S_x.num_qubits
         nof_measured_states: int = 2**nof_qubits
         qc: QuantumCircuit = QuantumCircuit(nof_qubits)
@@ -66,7 +62,4 @@ class QuantumLayer(nn.Module):
         return self.qc
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.qnn_layer(x)  # type: ignore
-        if self.__resize_outputs:
-            x = x * 2.0
-        return x
+        return self.qnn_layer(x)  # type: ignore

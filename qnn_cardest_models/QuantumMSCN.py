@@ -21,7 +21,7 @@ class QuantumMSCN(nn.Module):
                              entanglement="full").decompose()
         self.joins_layer: QuantumLayer = QuantumLayer(input_joins, qnn_joins, reps=reps_layers,
                                                       calculate_input_grads=False,
-                                                      sampler=_sampler, resize_inputs=True)
+                                                      sampler=_sampler)
 
         input_predicates = QuantumCircuit(2)
         input_predicates.rz(phi=Parameter("x1"), qubit=0)
@@ -31,7 +31,7 @@ class QuantumMSCN(nn.Module):
                                   entanglement="full").decompose()
         self.predicates_layer: QuantumLayer = QuantumLayer(input_predicates, qnn_predicates, reps=reps_layers,
                                                            calculate_input_grads=False,
-                                                           sampler=_sampler, resize_inputs=True)
+                                                           sampler=_sampler)
 
         input_outputlayer = QuantumCircuit(3)
         input_outputlayer.compose(TwoLocal(num_qubits=3, reps=1, rotation_blocks="rz", entanglement_blocks="crx",
@@ -40,8 +40,7 @@ class QuantumMSCN(nn.Module):
         qnn_output = TwoLocal(num_qubits=3, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
                               entanglement="full").decompose()
         self.output_qnn: QuantumLayer = QuantumLayer(input_outputlayer, qnn_output, reps=reps_layers,
-                                                     calculate_input_grads=True, sampler=_sampler,
-                                                     resize_inputs=True, resize_outputs=True)
+                                                     calculate_input_grads=True, sampler=_sampler)
         self.output_encoding: nn.Sequential = nn.Sequential(
             nn.Linear(2**3, 1),
             nn.Sigmoid()
