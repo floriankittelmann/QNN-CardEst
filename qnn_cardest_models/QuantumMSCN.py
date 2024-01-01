@@ -14,6 +14,7 @@ def preprocessing_resize(x: torch.Tensor) -> torch.Tensor:
     threshold_resize = 0.05
     return x * (2.0 * math.pi - threshold_resize)
 
+
 def get_joins_qc(reps_qnn: int, qnn_rotation_block: str | list[str]) -> tuple[QuantumCircuit, QuantumCircuit]:
     input_joins = QuantumCircuit(2)
     input_joins.rz(phi=Parameter("x1"), qubit=0)
@@ -60,7 +61,7 @@ class QuantumMSCN(nn.Module):
         qnn_output = TwoLocal(num_qubits=3, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
                               entanglement="full").decompose()
         self.output_qnn: QuantumLayer = QuantumLayer(input_outputlayer, qnn_output, reps=reps_layers,
-                                                     calculate_input_grads=True, sampler=_sampler)
+                                                     calculate_input_grads=True, sampler=_sampler, resize_outputs=True)
         self.output_encoding: nn.Sequential = nn.Sequential(
             nn.Linear(2 ** 3, 1),
             nn.Sigmoid()

@@ -43,19 +43,25 @@ def make_circuit(
 class QuantumLayer(nn.Module):
 
     def __init__(
-            self,
-            S_x: QuantumCircuit,
-            U_theta: QuantumCircuit,
-            reps: int,
-            calculate_input_grads: bool,
-            sampler: BaseSampler,
-            use_hadarmard_gate_in_the_beginning: bool = True
+        self,
+        S_x: QuantumCircuit,
+        U_theta: QuantumCircuit,
+        reps: int,
+        calculate_input_grads: bool,
+        sampler: BaseSampler,
+        use_hadarmard_gate_in_the_beginning: bool = True,
+        resize_outputs: bool = False
     ):
         super().__init__()
         if reps < 1:
             raise Exception("reps should be minimum 1")
 
-        qc, input_params, parameter_params = make_circuit(S_x, U_theta, use_hadarmard_gate_in_the_beginning)
+        self.resize_outputs = resize_outputs
+
+        qc, input_params, parameter_params = make_circuit(
+            S_x=S_x, U_theta=U_theta, reps=reps,
+            use_hadarmard_gate_in_the_beginning=use_hadarmard_gate_in_the_beginning)
+
         qc.measure_all()
         self.qc: QuantumCircuit = qc.copy()
         sampler_qnn: SamplerQNN = SamplerQNN(
@@ -73,4 +79,7 @@ class QuantumLayer(nn.Module):
         return self.qc
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.qnn_layer(x)  # type: ignore
+        x = self.qnn_layer(x)  # type: ignore
+        if self.resize_outputs:
+            x = x * 2.0
+        return x
