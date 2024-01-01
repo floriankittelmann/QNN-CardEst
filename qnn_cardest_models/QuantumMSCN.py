@@ -15,22 +15,39 @@ def preprocessing_resize(x: torch.Tensor) -> torch.Tensor:
     return x * (2.0 * math.pi - threshold_resize)
 
 
-def get_joins_qc(reps_qnn: int, qnn_rotation_block: str | list[str]) -> tuple[QuantumCircuit, QuantumCircuit]:
-    input_joins = QuantumCircuit(2)
+def get_joins_qc(reps_qnn: int, qnn_rotation_block: str | list[str], nof_qubits: int = 2) -> tuple[
+    QuantumCircuit, QuantumCircuit]:
+    if nof_qubits < 2:
+        raise Exception("not possible")
+    input_joins = QuantumCircuit(nof_qubits)
     input_joins.rz(phi=Parameter("x1"), qubit=0)
     input_joins.rz(phi=Parameter("x2"), qubit=1)
     input_joins.cx(control_qubit=0, target_qubit=1)
+    if nof_qubits > 2:
+        input_joins.compose(TwoLocal(num_qubits=nof_qubits, reps=1, rotation_blocks=None,
+                                     entanglement_blocks="cz",
+                                     entanglement="linear").decompose(), inplace=True)
     qnn_joins = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
                          entanglement="full").decompose()
     return input_joins, qnn_joins
 
 
-def get_predicates_qc(reps_qnn: int, qnn_rotation_block: str | list[str]) -> tuple[QuantumCircuit, QuantumCircuit]:
-    input_predicates = QuantumCircuit(2)
+def get_predicates_qc(
+        reps_qnn: int,
+        qnn_rotation_block: str | list[str],
+        nof_qubits: int = 2
+) -> tuple[QuantumCircuit, QuantumCircuit]:
+    if nof_qubits < 2:
+        raise Exception("not possible")
+    input_predicates = QuantumCircuit(nof_qubits)
     input_predicates.rz(phi=Parameter("x1"), qubit=0)
     input_predicates.rz(phi=Parameter("x2"), qubit=1)
     input_predicates.cry(theta=Parameter("x3"), control_qubit=0, target_qubit=1)
-    qnn_predicates = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks=qnn_rotation_block,
+    if nof_qubits > 2:
+        input_predicates.compose(TwoLocal(num_qubits=nof_qubits, reps=1, rotation_blocks=None,
+                                          entanglement_blocks="cz",
+                                          entanglement="linear").decompose(), inplace=True)
+    qnn_predicates = TwoLocal(num_qubits=nof_qubits, reps=reps_qnn, rotation_blocks=qnn_rotation_block,
                               entanglement_blocks="cz",
                               entanglement="full").decompose()
     return input_predicates, qnn_predicates

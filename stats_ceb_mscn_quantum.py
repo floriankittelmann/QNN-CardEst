@@ -24,7 +24,7 @@ if __name__ == '__main__':
     batch_size = int(config['batch_size'])
     multiple_rot_blocks = bool(config['multiple_rot_blocks'])
     encoding_mode = StatsQueryEncDataset.MODE_COMBINATION_NUMERIC_ENCODED
-    caption = "mscn-quantum-rl{}-rqnn{}-lr{}-b{}-fixing-resize-out".format(reps_layers, reps_qnn,
+    caption = "mscn-quantum-rl{}-rqnn{}-lr{}-b{}".format(reps_layers, reps_qnn,
                                                          lr_input, batch_size, encoding_mode)
 
     lr_input = lr_input * -1
