@@ -31,10 +31,10 @@ if __name__ == '__main__':
     print("Numbers of parameters in model: {}".format(count_parameters_in_model(model)))
     dataset = StatsQueryEncDataset(encoding_mode=encoding_mode)
 
-    wandb_log: bool = False
+    wandb_log: bool = True
     now_date = datetime.now()
     wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "mscn-more-qubits"]
-    log_on_filesystem = False
+    log_on_filesystem = True
 
     nof_epochs = 500
     train = SupervisedLearningPyTorch(
