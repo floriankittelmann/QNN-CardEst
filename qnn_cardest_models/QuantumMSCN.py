@@ -27,7 +27,7 @@ def get_joins_qc(reps_qnn: int, qnn_rotation_block: str | list[str], nof_qubits:
         input_joins.compose(TwoLocal(num_qubits=nof_qubits, reps=1, rotation_blocks=None,
                                      entanglement_blocks="cz",
                                      entanglement="linear").decompose(), inplace=True)
-    qnn_joins = TwoLocal(num_qubits=2, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
+    qnn_joins = TwoLocal(num_qubits=nof_qubits, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
                          entanglement="full").decompose()
     return input_joins, qnn_joins
 

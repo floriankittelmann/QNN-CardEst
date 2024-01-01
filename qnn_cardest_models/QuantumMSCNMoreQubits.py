@@ -1,7 +1,6 @@
 import torch
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import TwoLocal
-from qiskit_aer.primitives import Sampler
 from torch import nn
 
 from qnn_cardest_models.QuantumLayer import QuantumLayer
