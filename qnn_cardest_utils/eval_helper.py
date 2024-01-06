@@ -57,33 +57,37 @@ def count_parameters_in_model(model: nn.Module):
 
 
 def make_plots_multiple_training_runs(
-        list_folder_name: list[str],
-        model: nn.Module,
-        dataset: StatsQueryEncDataset,
-        epoch_to_evaluate: int
+    list_folder_name: list[str],
+    model: nn.Module,
+    dataset: StatsQueryEncDataset,
+    epoch_to_evaluate: int,
+    without_plots: bool = False
 ):
     list_train_loss = []
     list_val_loss = []
     for name in list_folder_name:
         print(name)
         train_loss, val_loss = make_card_plots_together(name, model, dataset, epoch_to_evaluate)
-        plt.show()
+        if not without_plots:
+            plt.show()
         print("Train: {} / Val: {}".format(train_loss, val_loss))
         list_train_loss.append(train_loss)
         list_val_loss.append(val_loss)
-        make_train_loss_plot(name)
-        plt.show()
+        if not without_plots:
+            make_train_loss_plot(name)
+            plt.show()
     np_train_loss = np.array(list_train_loss)
     np_val_loss = np.array(list_val_loss)
     print("Train Loss Mean (N={}): {}".format(len(list_train_loss), np_train_loss.mean()))
     print("Train Loss Std (N={}): {}".format(len(list_train_loss), np_train_loss.std()))
     print("Val Loss Mean (N={}): {}".format(len(list_val_loss), np_val_loss.mean()))
     print("Val Loss Std (N={}): {}".format(len(list_val_loss), np_val_loss.std()))
+    return np_train_loss, np_val_loss
 
 
-def make_card_plots_together(folder_name: str, model: nn.Module, dataset: StatsQueryEncDataset, epoch: int) -> Tuple[
-    float, float]:
-    fig, axs = plt.subplots(1, 2, figsize=(12, 4))
+def make_card_plots_together(folder_name: str, model: nn.Module, dataset: StatsQueryEncDataset, epoch: int
+                             ) -> Tuple[float, float]:
+    _, axs = plt.subplots(1, 2, figsize=(12, 4))
     loaded_data = torch.load(os.path.join(folder_name, "epoch{}.pth".format(epoch)), map_location=torch.device('cpu'))
     print("---- Epoch {} ----".format(loaded_data['epoch']))
     model.load_state_dict(loaded_data['model_state_dict'])
@@ -194,9 +198,9 @@ def get_train_val_dataset(
 
 
 def plot_cards_train(
-        model: nn.Module,
-        dataset: SqlDataset,
-        folder_name: str
+    model: nn.Module,
+    dataset: SqlDataset,
+    folder_name: str
 ):
     train_dataset, val_dataset = get_train_val_dataset(dataset, folder_name)
     fig, axs = plt.subplots(1, 1, figsize=(12, 4))
