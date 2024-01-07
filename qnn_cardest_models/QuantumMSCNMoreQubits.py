@@ -10,15 +10,17 @@ from qnn_cardest_utils.simulator_helper import get_cpu_sampler
 
 class QuantumMSCNMoreQubits(nn.Module):
 
-    def __init__(self, reps_layers: int, reps_qnn: int):
+    def __init__(self, reps_layers: int, reps_qnn: int, entanglement_method_join_pred: str = "full"):
         _sampler = get_cpu_sampler()
         super().__init__()
-        input_joins, qnn_joins = get_joins_qc(reps_qnn, "rx", nof_qubits=4)
+        input_joins, qnn_joins = get_joins_qc(reps_qnn, "rx", nof_qubits=4,
+                                              qnn_entanglement_method=entanglement_method_join_pred)
         self.joins_layer: QuantumLayer = QuantumLayer(input_joins, qnn_joins, reps=reps_layers,
                                                       calculate_input_grads=False,
                                                       sampler=_sampler)
 
-        input_predicates, qnn_predicates = get_predicates_qc(reps_qnn, "rx", nof_qubits=4)
+        input_predicates, qnn_predicates = get_predicates_qc(reps_qnn, "rx", nof_qubits=4,
+                                                             qnn_entanglement_method=entanglement_method_join_pred)
         self.predicates_layer: QuantumLayer = QuantumLayer(input_predicates, qnn_predicates, reps=reps_layers,
                                                            calculate_input_grads=False,
                                                            sampler=_sampler)

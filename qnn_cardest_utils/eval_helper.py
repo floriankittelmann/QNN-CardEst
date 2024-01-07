@@ -25,6 +25,7 @@ def get_q_errors_percentiles_table(
         caption = dict_models[foldername][0]
         df.loc[caption] = make_q_errors(foldername, model, dataset, epoch)
     return df
+
 def make_q_errors(foldername: str, model: nn.Module, dataset: StatsQueryEncDataset, epoch: int|None):
     filename = "current_epoch.pth"
     if epoch is not None:

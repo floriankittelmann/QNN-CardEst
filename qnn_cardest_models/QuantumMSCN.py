@@ -15,7 +15,8 @@ def preprocessing_resize(x: torch.Tensor) -> torch.Tensor:
     return x * (2.0 * math.pi - threshold_resize)
 
 
-def get_joins_qc(reps_qnn: int, qnn_rotation_block: str | list[str], nof_qubits: int = 2) -> tuple[
+def get_joins_qc(reps_qnn: int, qnn_rotation_block: str | list[str], nof_qubits: int = 2,
+                 qnn_entanglement_method: str = "full") -> tuple[
     QuantumCircuit, QuantumCircuit]:
     if nof_qubits < 2:
         raise Exception("not possible")
@@ -28,14 +29,15 @@ def get_joins_qc(reps_qnn: int, qnn_rotation_block: str | list[str], nof_qubits:
                                      entanglement_blocks="cz",
                                      entanglement="linear").decompose(), inplace=True)
     qnn_joins = TwoLocal(num_qubits=nof_qubits, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
-                         entanglement="full").decompose()
+                         entanglement=qnn_entanglement_method).decompose()
     return input_joins, qnn_joins
 
 
 def get_predicates_qc(
         reps_qnn: int,
         qnn_rotation_block: str | list[str],
-        nof_qubits: int = 2
+        nof_qubits: int = 2,
+        qnn_entanglement_method: str = "full"
 ) -> tuple[QuantumCircuit, QuantumCircuit]:
     if nof_qubits < 2:
         raise Exception("not possible")
@@ -49,7 +51,7 @@ def get_predicates_qc(
                                           entanglement="linear").decompose(), inplace=True)
     qnn_predicates = TwoLocal(num_qubits=nof_qubits, reps=reps_qnn, rotation_blocks=qnn_rotation_block,
                               entanglement_blocks="cz",
-                              entanglement="full").decompose()
+                              entanglement=qnn_entanglement_method).decompose()
     return input_predicates, qnn_predicates
 
 
