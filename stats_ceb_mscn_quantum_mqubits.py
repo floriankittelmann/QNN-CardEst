@@ -23,7 +23,7 @@ if __name__ == '__main__':
     entanglement = str(config['entanglement'])
     encoding_mode = StatsQueryEncDataset.MODE_COMBINATION_NUMERIC_ENCODED
     caption = "mscn-quantum-rl{}-rqnn{}-lr{}-b{}-{}".format(reps_layers, reps_qnn,
-                                                            lr_input, batch_size, encoding_mode, entanglement)
+                                                            lr_input, batch_size, entanglement)
 
     lr_input = lr_input * -1
     lr = 10 ** lr_input
