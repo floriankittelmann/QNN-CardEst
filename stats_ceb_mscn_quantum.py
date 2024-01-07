@@ -24,8 +24,6 @@ if __name__ == '__main__':
     batch_size = int(config['batch_size'])
     multiple_rot_blocks = bool(config['multiple_rot_blocks'])
     encoding_mode = StatsQueryEncDataset.MODE_COMBINATION_NUMERIC_ENCODED
-    caption = "mscn-quantum-rl{}-rqnn{}-lr{}-b{}".format(reps_layers, reps_qnn,
-                                                         lr_input, batch_size, encoding_mode)
 
     lr_input = lr_input * -1
     lr = 10 ** lr_input
@@ -33,10 +31,14 @@ if __name__ == '__main__':
     sampler = get_cpu_sampler()
 
     qnn_rotation_block = "rx"
+    caption_r = "rx"
     if multiple_rot_blocks:
-        qnn_rotation_block = ["rx", "ry", "rz"]
+        qnn_rotation_block = ["rx", "ry"]
+        caption_r = "rxry"
     model = QuantumMSCN(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler,
                         qnn_rotation_block=qnn_rotation_block)
+    caption = "mscn-quantum-rl{}-rqnn{}-lr{}-b{}_{}".format(reps_layers, reps_qnn,
+                                                         lr_input, batch_size, caption_r)
     print("Numbers of parameters in model: {}".format(count_parameters_in_model(model)))
     dataset = StatsQueryEncDataset(encoding_mode=encoding_mode)
 
