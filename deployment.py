@@ -5,7 +5,7 @@ WARP03 = 2
 APU = 3
 
 if __name__ == '__main__':
-    server: int = WARP03
+    server: int = WARP01
     with_new_installation: bool = False
     repository_name: str = "https://github.com/floriankittelmann/QNN-CardEst.git"
 
