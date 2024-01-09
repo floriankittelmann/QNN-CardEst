@@ -28,7 +28,8 @@ def get_joins_qc(reps_qnn: int, qnn_rotation_block: str | list[str], nof_qubits:
         input_joins.compose(TwoLocal(num_qubits=nof_qubits, reps=1, rotation_blocks=None,
                                      entanglement_blocks="cz",
                                      entanglement="linear").decompose(), inplace=True)
-    qnn_joins = TwoLocal(num_qubits=nof_qubits, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
+    qnn_joins = TwoLocal(num_qubits=nof_qubits, reps=reps_qnn, rotation_blocks=qnn_rotation_block,
+                         entanglement_blocks="cz",
                          entanglement=qnn_entanglement_method).decompose()
     return input_joins, qnn_joins
 
@@ -55,6 +56,14 @@ def get_predicates_qc(
     return input_predicates, qnn_predicates
 
 
+def get_output_qc(reps_qnn: int, qnn_rotation_block: str | list[str]):
+    return (TwoLocal(num_qubits=3, reps=1, rotation_blocks="rz", entanglement_blocks="crx",
+                     entanglement="linear", parameter_prefix="x"),
+            TwoLocal(num_qubits=3, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
+                     entanglement="full")
+            )
+
+
 def mean_and_resize(x: torch.Tensor):
     return torch.mean(x, axis=1)  # type: ignore
 
@@ -74,11 +83,10 @@ class QuantumMSCN(nn.Module):
                                                            sampler=_sampler)
 
         input_outputlayer = QuantumCircuit(3)
-        input_outputlayer.compose(TwoLocal(num_qubits=3, reps=1, rotation_blocks="rz", entanglement_blocks="crx",
-                                           entanglement="linear").decompose(), inplace=True)
+        input_out, out_qnn = get_output_qc(reps_qnn, qnn_rotation_block)
+        input_outputlayer.compose(input_out.decompose(), inplace=True)
 
-        qnn_output = TwoLocal(num_qubits=3, reps=reps_qnn, rotation_blocks=qnn_rotation_block, entanglement_blocks="cz",
-                              entanglement="full").decompose()
+        qnn_output = out_qnn.decompose()
         self.output_qnn: QuantumLayer = QuantumLayer(input_outputlayer, qnn_output, reps=reps_layers,
                                                      calculate_input_grads=True, sampler=_sampler, resize_outputs=True)
         self.output_encoding: nn.Sequential = nn.Sequential(
