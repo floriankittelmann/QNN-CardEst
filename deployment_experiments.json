@@ -1,26 +1,26 @@
 [
   {
-    "script": "stats_ceb_mscn_quconv.py",
+    "script": "stats_ceb_mscn_qu_dissipative.py",
     "nof_experiments": 1,
     "args": "--lr=2 --batch-size=32"
   },
   {
-    "script": "stats_ceb_mscn_quconv.py",
+    "script": "stats_ceb_mscn_qu_dissipative.py",
     "nof_experiments": 1,
     "args": "--lr=1 --batch-size=32"
   },
   {
-    "script": "stats_ceb_mscn_quconv.py",
+    "script": "stats_ceb_mscn_qu_dissipative.py",
     "nof_experiments": 1,
     "args": "--lr=3 --batch-size=32"
   },
   {
-    "script": "stats_ceb_mscn_quconv.py",
+    "script": "stats_ceb_mscn_qu_dissipative.py",
     "nof_experiments": 1,
     "args": "--lr=4 --batch-size=32"
   },
   {
-    "script": "stats_ceb_mscn_quconv.py",
+    "script": "stats_ceb_mscn_qu_dissipative.py",
     "nof_experiments": 1,
     "args": "--lr=5 --batch-size=32"
   }
