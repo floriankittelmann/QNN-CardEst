@@ -38,13 +38,13 @@ if __name__ == '__main__':
     model = QuantumMSCN(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler,
                         qnn_rotation_block=qnn_rotation_block)
     caption = "mscn-quantum-rl{}-rqnn{}-lr{}-b{}_{}".format(reps_layers, reps_qnn,
-                                                         lr_input, batch_size, caption_r)
+                                                            lr_input, batch_size, caption_r)
     print("Numbers of parameters in model: {}".format(count_parameters_in_model(model)))
     dataset = StatsQueryEncDataset(encoding_mode=encoding_mode)
 
     wandb_log: bool = True
     now_date = datetime.now()
-    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "multiple-rot-blocks"]
+    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "compare-final-models"]
     log_on_filesystem = True
 
     nof_epochs = 500
