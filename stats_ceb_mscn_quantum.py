@@ -35,8 +35,8 @@ if __name__ == '__main__':
     qnn_rotation_block = "rx"
     caption_r = "rx"
     if multiple_rot_blocks:
-        qnn_rotation_block = ["rx", "ry"]
-        caption_r = "rxry"
+        qnn_rotation_block = ["rx", "ry", "rz"]
+        caption_r = "rxryrz"
     model = QuantumMSCN(reps_layers=reps_layers, reps_qnn=reps_qnn, _sampler=sampler,
                         qnn_rotation_block=qnn_rotation_block)
     caption = "mscn-quantum-rl{}-rqnn{}-lr{}-b{}_{}".format(reps_layers, reps_qnn,
@@ -46,7 +46,7 @@ if __name__ == '__main__':
 
     wandb_log: bool = True
     now_date = datetime.now()
-    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "compare-final-models"]
+    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "multiple-rot-blocks"]
     log_on_filesystem = True
 
     nof_epochs = 500
