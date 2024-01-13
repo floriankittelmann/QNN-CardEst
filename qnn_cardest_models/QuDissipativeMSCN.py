@@ -60,7 +60,7 @@ def get_dissipative_qc(
 
         qc.barrier()
 
-        if current_dissipative_layer == 1   :
+        if current_dissipative_layer == 1:
             qc.compose(input_qc, list_index_first_layer, inplace=True)
             qc.barrier(list_index_first_layer)
 
