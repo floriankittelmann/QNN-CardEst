@@ -3,7 +3,6 @@ from qiskit import QuantumCircuit
 from qiskit.circuit import Parameter
 from qiskit.circuit.parametertable import ParameterView
 from torch import nn
-
 from qnn_cardest_models.QuConvMSCN import get_torch_connector
 from qnn_cardest_models.QuantumMSCN import get_joins_qc, get_predicates_qc, get_output_qc, preprocessing_resize, \
     mean_and_resize
