@@ -2,26 +2,26 @@
   {
     "script": "stats_ceb_mscn_quantum_ibmq.py",
     "nof_experiments": 1,
-    "args": "ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_dtljfdmyjdq4yahublr3v3"
+    "args": "--ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_dtljfdmyjdq4yahublr3v3"
   },
   {
     "script": "stats_ceb_mscn_quantum_ibmq.py",
     "nof_experiments": 1,
-    "args": "ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_a9bee5xtphhnzdtfhwyz7d"
+    "args": "--ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_a9bee5xtphhnzdtfhwyz7d"
   },
   {
     "script": "stats_ceb_mscn_quantum_ibmq.py",
     "nof_experiments": 1,
-    "args": "ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_owss4lwknjpw9mauhbgyhg"
+    "args": "--ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_owss4lwknjpw9mauhbgyhg"
   },
   {
     "script": "stats_ceb_mscn_quantum_ibmq.py",
     "nof_experiments": 1,
-    "args": "ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_dcr6ajpxk6zywjdteqcnlk"
+    "args": "--ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_dcr6ajpxk6zywjdteqcnlk"
   },
   {
     "script": "stats_ceb_mscn_quantum_ibmq.py",
     "nof_experiments": 1,
-    "args": "ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_wwnf77vp99qxpdihatxcto"
+    "args": "--ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split=results/mscn-quantum-rl4-rqnn2-lr-3-b64_rx_wwnf77vp99qxpdihatxcto"
   }
 ]
