@@ -15,9 +15,9 @@ from qnn_cardest_data.StatsQueryEncDataset import StatsQueryEncDataset
 
 
 def get_q_errors_percentiles_table(
-    dict_models: dict[str, Tuple[str, nn.Module]],
-    dataset: StatsQueryEncDataset,
-    epoch: int
+        dict_models: dict[str, Tuple[str, nn.Module]],
+        dataset: StatsQueryEncDataset,
+        epoch: int
 ) -> pd.DataFrame:
     df = pd.DataFrame(columns=["50%", "90%", "99%"])
     for foldername in dict_models.keys():
@@ -26,7 +26,8 @@ def get_q_errors_percentiles_table(
         df.loc[caption] = make_q_errors(foldername, model, dataset, epoch)
     return df
 
-def make_q_errors(foldername: str, model: nn.Module, dataset: StatsQueryEncDataset, epoch: int|None):
+
+def make_q_errors(foldername: str, model: nn.Module, dataset: StatsQueryEncDataset, epoch: int | None):
     filename = "current_epoch.pth"
     if epoch is not None:
         filename = "epoch{}.pth".format(epoch)
@@ -36,10 +37,12 @@ def make_q_errors(foldername: str, model: nn.Module, dataset: StatsQueryEncDatas
     model.eval()
     return get_q_errors(model, dataset)
 
+
 def tikzplotlib_with_legend(axes, filename):
     """
     workaround for matplotlib 3.6 renamed legend's _ncol to _ncols, which breaks tikzplotlib
     """
+
     def _fix_legend(obj):
         if hasattr(obj, "_ncols"):
             obj._ncol = obj._ncols
@@ -52,6 +55,7 @@ def tikzplotlib_with_legend(axes, filename):
     else:
         _fix_legend(axes)
     tikzplotlib.save(filename)
+
 
 def count_parameters_in_model(model: nn.Module):
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -185,8 +189,8 @@ def plot_cards_pytorch_model(
 
 
 def get_train_val_dataset(
-        dataset: SqlDataset,
-        folder_name: str,
+    dataset: SqlDataset,
+    folder_name: str,
 ):
     path_json_file: str = os.path.join(folder_name, "train_val_idx.json")
     f = open(path_json_file, "r")
@@ -199,9 +203,9 @@ def get_train_val_dataset(
 
 
 def plot_cards_train(
-    model: nn.Module,
-    dataset: SqlDataset,
-    folder_name: str
+        model: nn.Module,
+        dataset: SqlDataset,
+        folder_name: str
 ):
     train_dataset, val_dataset = get_train_val_dataset(dataset, folder_name)
     fig, axs = plt.subplots(1, 1, figsize=(12, 4))

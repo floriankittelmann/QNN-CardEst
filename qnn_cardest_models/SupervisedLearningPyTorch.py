@@ -12,6 +12,7 @@ from tqdm import tqdm
 from pkg_root_path import get_root_path
 from qnn_cardest_data.SqlDataset import SqlDataset
 from qnn_cardest_utils.EnvVariablesService import EnvVariablesService
+from qnn_cardest_utils.eval_helper import get_train_val_dataset
 
 
 def save_dataset_idx_to_file(log_results_filesystem: bool, paths_results_folder: str, train_dataloder: DataLoader,
@@ -92,25 +93,30 @@ def write_and_output_results(
 class SupervisedLearningPyTorch:
 
     def __init__(
-            self,
-            model: Module,
-            dataset: SqlDataset,
-            nof_max_epochs: int,
-            caption_training_name: str,
-            batch_size: int = 64,
-            wandb_log: bool = True,
-            wandb_tags: list[str] | None = None,
-            log_results_filesystem: bool = True,
-            lr: float = 1e-6
+        self,
+        model: Module,
+        dataset: SqlDataset,
+        nof_max_epochs: int,
+        caption_training_name: str,
+        batch_size: int = 64,
+        wandb_log: bool = True,
+        wandb_tags: list[str] | None = None,
+        log_results_filesystem: bool = True,
+        lr: float = 1e-6,
+        folder_name_for_train_val_split: str | None = None
     ):
-        train_length: int = int(0.8 * len(dataset))
-        test_length: int = len(dataset) - train_length
-        train_dataset: Subset
-        test_dataset: Subset
-        train_dataset, test_dataset = torch.utils.data.random_split(
-            dataset,
-            (train_length, test_length)
-        )
+        if folder_name_for_train_val_split is None:
+            train_length: int = int(0.8 * len(dataset))
+            test_length: int = len(dataset) - train_length
+            train_dataset: Subset
+            test_dataset: Subset
+            train_dataset, test_dataset = torch.utils.data.random_split(
+                dataset,
+                (train_length, test_length)
+            )
+        else:
+            train_dataset, test_dataset = get_train_val_dataset(dataset, folder_name_for_train_val_split)
+
         self.__float_type: torch._TensorBase = torch.FloatTensor
         if torch.cuda.is_available():
             dev = "cuda:0"

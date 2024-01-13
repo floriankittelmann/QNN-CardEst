@@ -1,7 +1,7 @@
 [
   {
-    "script": "stats_ceb_mscn_quantum.py",
+    "script": "stats_ceb_mscn_quantum_ibmq.py",
     "nof_experiments": 5,
-    "args": "--lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2"
+    "args": "ibmq=ibm_hanoi --lr=3 --batch-size=64 --reps-layers=4 --reps-qnn=2 --dataset-split="
   }
 ]

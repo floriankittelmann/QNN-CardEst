@@ -8,13 +8,14 @@ from qnn_cardest_utils.eval_helper import count_parameters_in_model
 from qnn_cardest_utils.simulator_helper import get_cpu_sampler
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="Start Training",
+    parser = argparse.ArgumentParser(description="Start Training on Quantum Computer",
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--reps-layers", type=int, help="REQUIRED repetitions layers", required=True)
     parser.add_argument("--reps-qnn", type=int, help="REQUIRED repetitions qnn", required=True)
     parser.add_argument("--lr", type=int, help="REQUIRED learning rate", required=True)
     parser.add_argument("--batch-size", type=int, default=64, help="REQUIRED batch-size")
     parser.add_argument("--multiple-rot-blocks", action=argparse.BooleanOptionalAction)
+    parser.add_argument("--dataset-split", type=str, default=None)
     args = parser.parse_args()
     config = vars(args)
 
@@ -23,6 +24,7 @@ if __name__ == '__main__':
     lr_input = int(config['lr'])
     batch_size = int(config['batch_size'])
     multiple_rot_blocks = bool(config['multiple_rot_blocks'])
+    dataset_split = config['dataset_split']
     encoding_mode = StatsQueryEncDataset.MODE_COMBINATION_NUMERIC_ENCODED
 
     lr_input = lr_input * -1
@@ -57,6 +59,7 @@ if __name__ == '__main__':
         wandb_tags=wandb_tags,
         log_results_filesystem=log_on_filesystem,
         nof_max_epochs=nof_epochs,
-        lr=lr
+        lr=lr,
+        folder_name_for_train_val_split=dataset_split
     )
     train.training()
