@@ -16,8 +16,9 @@ def get_copy_with_new_parameters(qnn_qc: QuantumCircuit, param_index: int):
 
 
 def get_dissipative_qc(
-    input_qc: QuantumCircuit,
-    qnn_qc: QuantumCircuit
+        input_qc: QuantumCircuit,
+        qnn_qc: QuantumCircuit,
+        reps_layers_dissipative: int = 2
 ) -> tuple[QuantumCircuit, ParameterView, list[Parameter]]:
     if input_qc.num_qubits != qnn_qc.num_qubits:
         raise Exception("need the same nof qubits")
@@ -29,12 +30,15 @@ def get_dissipative_qc(
 
     list_parameters = []
 
-    list_index_all_qubits = [i for i in range(num_qubits*2)]
-    list_index_first_layer = [i for i in range(num_qubits)]
-    list_index_second_layer = [i for i in range(num_qubits, 2*num_qubits)]
+    qc = QuantumCircuit(num_qubits * reps_layers_dissipative, num_qubits)
+    qc.h([i for i in range(num_qubits * reps_layers_dissipative)])
 
-    qc = QuantumCircuit(num_qubits*2, num_qubits)
-    qc.h(list_index_all_qubits)
+    current_dissipative_layer = 1
+    current_start_qubit = (current_dissipative_layer-1) * num_qubits
+
+    list_index_first_layer = [i for i in range(current_start_qubit, current_start_qubit + num_qubits)]
+    list_index_second_layer = [i for i in
+                               range(current_start_qubit + num_qubits, current_start_qubit + (2 * num_qubits))]
 
     qc.compose(input_qc, list_index_first_layer, inplace=True)
     qc.barrier(list_index_first_layer)
@@ -42,37 +46,46 @@ def get_dissipative_qc(
     list_parameters += qnn_qc.parameters
     param_index += num_params
 
-    qc.barrier()
+    while current_dissipative_layer < reps_layers_dissipative:
+        current_start_qubit = (current_dissipative_layer-1) * num_qubits
+        list_index_first_layer = [i for i in range(current_start_qubit, current_start_qubit + num_qubits)]
+        list_index_second_layer = [i for i in
+                                   range(current_start_qubit + num_qubits, current_start_qubit + (2 * num_qubits))]
 
-    for i in range(len(list_index_first_layer)):
-        qc.cx(list_index_first_layer[i], list_index_second_layer[i])
+        qc.barrier()
 
-    qc.barrier()
+        print(list_index_second_layer)
+        for i in range(len(list_index_first_layer)):
+            qc.cx(list_index_first_layer[i], list_index_second_layer[i])
 
-    qc.compose(input_qc, list_index_first_layer, inplace=True)
-    qc.barrier(list_index_first_layer)
+        qc.barrier()
 
-    qnn_qc_copy = get_copy_with_new_parameters(qnn_qc, param_index)
-    qc.compose(qnn_qc_copy, list_index_first_layer, inplace=True)
-    list_parameters += qnn_qc_copy.parameters
-    param_index += num_params
+        if current_dissipative_layer == 1   :
+            qc.compose(input_qc, list_index_first_layer, inplace=True)
+            qc.barrier(list_index_first_layer)
 
-    qnn_qc_copy= get_copy_with_new_parameters(qnn_qc, param_index)
-    qc.compose(qnn_qc_copy, list_index_second_layer, inplace=True)
-    list_parameters += qnn_qc_copy.parameters
-    param_index += num_params
+        qnn_qc_copy = get_copy_with_new_parameters(qnn_qc, param_index)
+        qc.compose(qnn_qc_copy, list_index_first_layer, inplace=True)
+        list_parameters += qnn_qc_copy.parameters
+        param_index += num_params
 
-    qc.barrier()
+        qnn_qc_copy = get_copy_with_new_parameters(qnn_qc, param_index)
+        qc.compose(qnn_qc_copy, list_index_second_layer, inplace=True)
+        list_parameters += qnn_qc_copy.parameters
+        param_index += num_params
 
-    for i in range(len(list_index_first_layer)):
-        qc.cx(list_index_first_layer[len(list_index_first_layer) - (i+1)], list_index_second_layer[i])
+        qc.barrier()
 
-    qc.barrier()
+        for i in range(len(list_index_first_layer)):
+            qc.cx(list_index_first_layer[len(list_index_first_layer) - (i + 1)], list_index_second_layer[i])
 
-    qnn_qc_copy = get_copy_with_new_parameters(qnn_qc, param_index)
-    qc.compose(qnn_qc_copy, list_index_second_layer, inplace=True)
-    list_parameters += qnn_qc_copy.parameters
-    param_index += num_params
+        qc.barrier()
+
+        qnn_qc_copy = get_copy_with_new_parameters(qnn_qc, param_index)
+        qc.compose(qnn_qc_copy, list_index_second_layer, inplace=True)
+        list_parameters += qnn_qc_copy.parameters
+        param_index += num_params
+        current_dissipative_layer += 1
 
     for i in range(len(list_index_second_layer)):
         qc.measure(list_index_second_layer[i], i)
@@ -102,6 +115,7 @@ class QuDissipativeMSCN(nn.Module):
             nn.Linear(2 ** 3, 1),
             nn.Sigmoid()
         )
+
     def forward(self, joins: torch.Tensor, predicates: torch.Tensor):
         joins = preprocessing_resize(joins)
         joins = self.joins_layer(joins)
