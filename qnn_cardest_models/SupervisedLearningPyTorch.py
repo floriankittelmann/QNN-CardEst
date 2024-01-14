@@ -89,14 +89,15 @@ def write_and_output_results(
             writer = csv.writer(f)
             writer.writerow(log.values())
 
+
 def resume_training(
     model: Module,
     dataset: SqlDataset,
     nof_max_epochs: int,
     folder_name_in_results: str,
-    batch_size: int = 64,
-    wandb_log_resume: bool = True,
-    log_results_filesystem_resume: bool = True
+    batch_size: int,
+    wandb_run_id: str | None,
+    log_results_filesystem_resume: bool
 ):
     model = SupervisedLearningPyTorch(
         model=model,
@@ -110,24 +111,24 @@ def resume_training(
     )
     model.resume_training(
         folder_name_in_results=folder_name_in_results,
-        wandb_log_resume=wandb_log_resume
+        wandb_run_id=wandb_run_id
     )
 
 
 class SupervisedLearningPyTorch:
 
     def __init__(
-        self,
-        model: Module,
-        dataset: SqlDataset,
-        nof_max_epochs: int,
-        caption_training_name: str,
-        batch_size: int = 64,
-        wandb_log: bool = True,
-        wandb_tags: list[str] | None = None,
-        log_results_filesystem: bool = True,
-        lr: float = 1e-6,
-        folder_name_for_train_val_split: str | None = None
+            self,
+            model: Module,
+            dataset: SqlDataset,
+            nof_max_epochs: int,
+            caption_training_name: str,
+            batch_size: int = 64,
+            wandb_log: bool = True,
+            wandb_tags: list[str] | None = None,
+            log_results_filesystem: bool = True,
+            lr: float = 1e-6,
+            folder_name_for_train_val_split: str | None = None
     ):
         if folder_name_for_train_val_split is None:
             train_length: int = int(0.8 * len(dataset))
@@ -144,7 +145,7 @@ class SupervisedLearningPyTorch:
         self.__float_type: torch._TensorBase = torch.FloatTensor
         if torch.cuda.is_available():
             dev = "cuda:0"
-            self.__float_type = torch.cuda.FloatTensor # type: ignore
+            self.__float_type = torch.cuda.FloatTensor  # type: ignore
             print("Use CUDA for torch")
         else:
             dev = "cpu"
@@ -191,14 +192,24 @@ class SupervisedLearningPyTorch:
         self._path_results_folder = os.path.join(get_root_path(), "results", folder_name_in_results)
         self.__results_folder_name = folder_name_in_results
         filename = "current_epoch.pth"
-        loaded_data = torch.load(os.path.join(self._path_results_folder, filename), map_location=torch.device(self.__device))
+        loaded_data = torch.load(os.path.join(self._path_results_folder, filename),
+                                 map_location=torch.device(self.__device))
         self.__model.load_state_dict(loaded_data['model_state_dict'])
         self._optimizer.load_state_dict(loaded_data['optimizer_state_dict'])
-        self.__start_epoch += loaded_data['epoch']
-        self.training()
+        self.__start_epoch = loaded_data['epoch'] + 1
         if wandb_run_id is not None:
             self.__wandb_log = True
-            wandb.init(id=wandb_run_id, resume="must")
+            env = EnvVariablesService()
+            wandb.login(key=env.get_wandb_token())
+            wandb_settings = wandb.Settings(_disable_stats=True)
+            wandb.init(
+                id=wandb_run_id,
+                project="MA_Cardest_QML",
+                resume="must",
+                settings=wandb_settings
+            )
+        self.training()
+
 
     def save_state_dicts(self, epoch: int, loss: float, filename: str = "current_epoch.pth"):
         if self.__log_results_filesystem:

@@ -46,7 +46,7 @@ if __name__ == '__main__':
 
     wandb_log: bool = True
     now_date = datetime.now()
-    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "multiple-rot-blocks"]
+    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "test-resume"]
     log_on_filesystem = True
 
     nof_epochs = 500
