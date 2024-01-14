@@ -89,6 +89,30 @@ def write_and_output_results(
             writer = csv.writer(f)
             writer.writerow(log.values())
 
+def resume_training(
+    model: Module,
+    dataset: SqlDataset,
+    nof_max_epochs: int,
+    folder_name_in_results: str,
+    batch_size: int = 64,
+    wandb_log_resume: bool = True,
+    log_results_filesystem_resume: bool = True
+):
+    model = SupervisedLearningPyTorch(
+        model=model,
+        dataset=dataset,
+        caption_training_name="default",
+        nof_max_epochs=nof_max_epochs,
+        batch_size=batch_size,
+        folder_name_for_train_val_split=os.path.join(get_root_path(), "results", folder_name_in_results),
+        log_results_filesystem=log_results_filesystem_resume,
+        wandb_log=False
+    )
+    model.resume_training(
+        folder_name_in_results=folder_name_in_results,
+        wandb_log_resume=wandb_log_resume
+    )
+
 
 class SupervisedLearningPyTorch:
 
@@ -132,6 +156,7 @@ class SupervisedLearningPyTorch:
         self.__train_dataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
         self.__test_dataloader = DataLoader(test_dataset, batch_size=batch_size, shuffle=True)
         self.__nof_epochs = nof_max_epochs
+        self.__start_epoch = 0
 
         self.__results_folder_name: str = "{}_{}".format(caption_training_name, shortuuid.uuid().lower())
         main_path: str = os.path.join(get_root_path(), "results")
@@ -161,6 +186,19 @@ class SupervisedLearningPyTorch:
                     "optimizer": "Adam",
                     "training_name": self.__results_folder_name
                 })
+
+    def resume_training(self, folder_name_in_results: str, wandb_run_id: str | None):
+        self._path_results_folder = os.path.join(get_root_path(), "results", folder_name_in_results)
+        self.__results_folder_name = folder_name_in_results
+        filename = "current_epoch.pth"
+        loaded_data = torch.load(os.path.join(self._path_results_folder, filename), map_location=torch.device(self.__device))
+        self.__model.load_state_dict(loaded_data['model_state_dict'])
+        self._optimizer.load_state_dict(loaded_data['optimizer_state_dict'])
+        self.__start_epoch += loaded_data['epoch']
+        self.training()
+        if wandb_run_id is not None:
+            self.__wandb_log = True
+            wandb.init(id=wandb_run_id, resume="must")
 
     def save_state_dicts(self, epoch: int, loss: float, filename: str = "current_epoch.pth"):
         if self.__log_results_filesystem:
@@ -194,7 +232,7 @@ class SupervisedLearningPyTorch:
 
         self.__model.train()
 
-        for epoch_index in range(self.__nof_epochs + 1):
+        for epoch_index in range(self.__start_epoch, self.__nof_epochs + 1):
             running_loss = 0.
             nof_batches = 0
             progress_bar = tqdm(range(len(self.__train_dataloader)))
