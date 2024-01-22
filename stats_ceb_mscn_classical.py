@@ -25,7 +25,7 @@ if __name__ == '__main__':
 
     wandb_log: bool = True
     now_date = datetime.now()
-    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption)]
+    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "classical-models"]
     log_on_filesystem = True
 
     nof_epochs = 3000
