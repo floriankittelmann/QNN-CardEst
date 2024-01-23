@@ -9,11 +9,13 @@ if __name__ == '__main__':
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--hidden-neurons", type=int, help="REQUIRED nof hidden neurons in the hidden layers", required=True)
     parser.add_argument("--lr", type=int, help="REQUIRED learning rate", required=True)
+    parser.add_argument("--dataset-split", type=str, default=None)
     args = parser.parse_args()
     config = vars(args)
 
     nof_hidden = int(config['hidden_neurons'])
     lr_input = int(config['lr'])
+    dataset_split = config['dataset_split']
     encoding_mode = StatsQueryEncDataset.MODE_COMBINATION_NUMERIC_ENCODED
     model = ClassicalMSCN(nof_hidden_layers=nof_hidden, encoding_mode=encoding_mode)
     dataset = StatsQueryEncDataset(encoding_mode=encoding_mode)
@@ -25,7 +27,7 @@ if __name__ == '__main__':
 
     wandb_log: bool = True
     now_date = datetime.now()
-    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "classical-models"]
+    wandb_tags = ["{}-{}".format(now_date.strftime("%y%m%d"), caption), "classical-models-q-error"]
     log_on_filesystem = True
 
     nof_epochs = 3000
@@ -38,6 +40,7 @@ if __name__ == '__main__':
         wandb_tags=wandb_tags,
         log_results_filesystem=log_on_filesystem,
         nof_max_epochs=nof_epochs,
-        lr=lr
+        lr=lr,
+        folder_name_for_train_val_split=dataset_split
     )
     train.training()
